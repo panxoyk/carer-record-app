@@ -1,15 +1,27 @@
-/// Which of the two on-device models a task refers to.
-enum LocalModel { speech, writing }
+/// A separately managed on-device model.
+enum LocalModel { speech, qwen, nanbeige, lfm3, llama32 }
+
+extension LocalModelDetails on LocalModel {
+  bool get isSpeech => this == LocalModel.speech;
+
+  String? get manifestId => switch (this) {
+    LocalModel.speech => null,
+    LocalModel.qwen => 'qwen3-1.7b-instruct-q4_k_m',
+    LocalModel.nanbeige => 'nanbeige4.3-3b-q4_k_m',
+    LocalModel.lfm3 => 'lfm3-1.7b-bf16',
+    LocalModel.llama32 => 'llama-3.2-3b-instruct-q4_1',
+  };
+}
 
 /// Where a model task stands right now.
 enum ModelStatus { checking, ready, missing, installing, failed }
 
 /// One weight set the app provisions on first run.
 ///
-/// The weights themselves are never in the repository: the app ships a manifest
-/// that pins origin, licence, version and digests, and pulls the bytes onto the
-/// device. This is what makes a fresh clone runnable without anyone wiring a
-/// 1.3 GB blob into the build.
+/// The weights themselves are never in the repository: the app ships manifests
+/// that pin origin, licence, version and digests, and pulls the bytes onto the
+/// device. Alternatives remain individually downloadable rather than expanding
+/// every install to the size of the complete model catalog.
 class ModelTask {
   const ModelTask({
     required this.model,
@@ -19,6 +31,7 @@ class ModelTask {
     required this.license,
     required this.bytes,
     required this.status,
+    this.isActive = false,
     this.fraction,
     this.receivedBytes,
     this.totalBytes,
@@ -36,6 +49,7 @@ class ModelTask {
   final String license;
   final int bytes;
   final ModelStatus status;
+  final bool isActive;
 
   /// 0..1 while installing, null when the total size is not yet known.
   final double? fraction;
@@ -49,6 +63,7 @@ class ModelTask {
 
   ModelTask copyWith({
     ModelStatus? status,
+    bool? isActive,
     double? fraction,
     int? receivedBytes,
     int? totalBytes,
@@ -65,6 +80,7 @@ class ModelTask {
     license: license,
     bytes: bytes,
     status: status ?? this.status,
+    isActive: isActive ?? this.isActive,
     fraction: fraction ?? this.fraction,
     receivedBytes: clearProgress ? null : (receivedBytes ?? this.receivedBytes),
     totalBytes: clearProgress ? null : (totalBytes ?? this.totalBytes),
@@ -73,11 +89,12 @@ class ModelTask {
     error: clearError ? null : (error ?? this.error),
   );
 
-  /// Human-readable download size, e.g. `207,6 MB`.
+  /// Human-readable decimal download size, e.g. `207.6 MB`.
   String get sizeLabel {
-    final mb = bytes / (1024 * 1024);
-    if (mb >= 1000) return '${(mb / 1000).toStringAsFixed(2)} GB';
-    return '${mb.toStringAsFixed(1)} MB';
+    if (bytes >= 1000000000) {
+      return '${(bytes / 1000000000).toStringAsFixed(2)} GB';
+    }
+    return '${(bytes / 1000000).toStringAsFixed(1)} MB';
   }
 
   String get stageLabel => switch (stage) {

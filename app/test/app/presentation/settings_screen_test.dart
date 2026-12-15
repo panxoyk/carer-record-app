@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:carer_record_app/domains/institutional/domain/iam_entities.dart';
 import 'package:carer_record_app/domains/institutional/presentation/iam_providers.dart';
 import 'package:carer_record_app/domains/auth/presentation/auth_providers.dart';
+import 'package:carer_record_app/domains/fhir_demo/presentation/hapi_demo_providers.dart';
 import 'package:carer_record_app/app/presentation/settings_screen.dart';
 import 'package:carer_record_app/core/design_system/clinical_design_system.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ void main() {
           iamContextProvider.overrideWith((ref) async => _context()),
           iamContextsProvider.overrideWith((ref) async => [_context()]),
           sessionProvider.overrideWith((ref) => _session),
+          fhirDemoDiagnosticsEnabledProvider.overrideWithValue(true),
         ],
         child: const MaterialApp(home: SettingsScreen()),
       ),
@@ -40,6 +42,8 @@ void main() {
     expect(find.text('Administración institucional'), findsNothing);
     expect(find.text('HERRAMIENTAS'), findsOneWidget);
     expect(find.text('Dictado y redacción'), findsOneWidget);
+    expect(find.text('DIAGNÓSTICO LOCAL (DEBUG)'), findsOneWidget);
+    expect(find.text('HAPI FHIR · datos sintéticos'), findsOneWidget);
     expect(find.byTooltip('Membresía activa'), findsOneWidget);
     final membership = tester.getSemantics(find.byTooltip('Membresía activa'));
     expect(membership.label, contains('Membresía activa'));

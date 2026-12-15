@@ -79,9 +79,12 @@ class LocalModelProgress {
 abstract interface class LocalCapabilityRepository {
   Future<List<LocalCapabilitySnapshot>> query();
 
-  Stream<LocalModelProgress> install(LocalCapability capability);
+  Stream<LocalModelProgress> install(
+    LocalCapability capability, {
+    String? modelId,
+  });
 
-  Future<bool> verify(LocalCapability capability);
+  Future<bool> verify(LocalCapability capability, {String? modelId});
 
-  Future<void> clean(LocalCapability capability);
+  Future<void> clean(LocalCapability capability, {String? modelId});
 }

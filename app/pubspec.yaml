@@ -18,7 +18,7 @@ dependencies:
   http: ^1.6.0
   image_picker: ^1.2.4
   just_audio: ^0.9.4
-  llamadart: ^0.11.1
+  llamadart: ^0.28.0
   local_auth: ^3.0.2
   path_provider: ^2.1.4
   record: ^6.2.1
@@ -37,3 +37,4 @@ flutter:
   assets:
     - assets/asr_model_manifest.json
     - assets/llm_model_manifest.json
+    - assets/llm_model_catalog.json

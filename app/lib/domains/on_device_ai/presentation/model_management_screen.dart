@@ -90,8 +90,13 @@ class _ModelManagementScreenState extends ConsumerState<ModelManagementScreen> {
                       task,
                     ),
                     onInstall: () => _install(task),
+                    onActivate: () => controller.activate(task.model),
                     busy: controller.isBusy,
                     canClean: task.status == ModelStatus.ready,
+                    canActivate:
+                        !task.model.isSpeech &&
+                        task.status == ModelStatus.ready,
+                    isActive: task.isActive,
                     canInstall:
                         task.status == ModelStatus.missing ||
                         task.status == ModelStatus.failed,

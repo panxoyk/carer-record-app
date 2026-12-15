@@ -41,9 +41,7 @@ class _ModelSetupScreenState extends ConsumerState<ModelSetupScreen> {
     }
     // A device that already has the weights must not be made to tap through a
     // screen about downloading them.
-    if (tasks.isNotEmpty &&
-        tasks.every((task) => task.status == ModelStatus.ready) &&
-        mounted) {
+    if (tasks.isNotEmpty && controller.allReady && mounted) {
       context.go('/');
     }
   }
@@ -63,7 +61,7 @@ class _ModelSetupScreenState extends ConsumerState<ModelSetupScreen> {
   void _continue() {
     ref.read(modelSetupSkippedProvider.notifier).state = true;
     ref.read(setupAwaitingContinueProvider.notifier).state = false;
-    if (context.mounted) context.go('/');
+    if (context.mounted) context.go('/login');
   }
 
   @override
@@ -84,7 +82,7 @@ class _ModelSetupScreenState extends ConsumerState<ModelSetupScreen> {
               children: [
                 const ClinicalPageTitle(
                   'Activa el dictado y la ayuda de redacción',
-                  subtitle: 'Descarga los modelos para usar estas funciones en este dispositivo.',
+                  subtitle: 'Qwen3 está seleccionado inicialmente. Puedes descargar otras alternativas de redacción por separado y activarlas cuando quieras.',
                 ),
                 if (refreshFailed)
                   Padding(
@@ -121,7 +119,27 @@ class _ModelSetupScreenState extends ConsumerState<ModelSetupScreen> {
                   )
                 else ...[
                   for (final task in tasks) ...[
-                    ModelSetupCard(task: task, busy: controller.isBusy),
+                    ModelSetupCard(
+                      task: task,
+                      busy: controller.isBusy,
+                      actions: task.model.isSpeech
+                          ? null
+                          : ModelSetupDownloadAction(
+                              busy: controller.isBusy,
+                              label: task.status == ModelStatus.ready
+                                  ? 'Usar este modelo'
+                                  : task.isActive
+                                  ? 'Descargar'
+                                  : 'Descargar y usar',
+                              onDownload: task.status == ModelStatus.ready
+                                  ? () => controller.activate(task.model)
+                                  : task.isActive
+                                  ? () => controller.install(task.model)
+                                  : () => controller.installAndActivate(
+                                      task.model,
+                                    ),
+                            ),
+                    ),
                     const SizedBox(height: ClinicalSpacing.item),
                   ],
                   const SizedBox(height: ClinicalSpacing.section),

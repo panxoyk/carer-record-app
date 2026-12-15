@@ -174,6 +174,101 @@ void main() {
   });
 
   test(
+    'keeps separately installed writing models independently cleanable',
+    () async {
+      final qwen = LlmModelManifest(
+        id: 'qwen',
+        runtime: 'test',
+        runtimeVersion: '1',
+        language: 'es',
+        license: 'synthetic',
+        sourceUrl: 'https://example.invalid',
+        file: 'qwen.gguf',
+        fileName: 'qwen.gguf',
+        sha256: digest,
+        bytes: bytes.length,
+        parameters: const {},
+      );
+      final alternative = LlmModelManifest(
+        id: 'alternative',
+        runtime: 'test',
+        runtimeVersion: '1',
+        language: 'es',
+        license: 'synthetic',
+        sourceUrl: 'https://example.invalid',
+        file: 'alternative.gguf',
+        fileName: 'alternative.gguf',
+        sha256: digest,
+        bytes: bytes.length,
+        parameters: const {},
+      );
+      final qwenDirectory = Directory('${root.path}/llm');
+      final alternativeDirectory = Directory('${root.path}/llm/alternative');
+      await qwenDirectory.create(recursive: true);
+      await alternativeDirectory.create(recursive: true);
+      await File('${qwenDirectory.path}/qwen.gguf').writeAsString(bytes);
+      await File('${alternativeDirectory.path}/alternative.gguf')
+          .writeAsString(bytes);
+      final repo = LocalCapabilityRepositoryImpl(
+        speech: const AsrModelManifest(
+          id: '',
+          family: '',
+          language: 'es',
+          engine: 'test',
+          engineVersion: '1',
+          version: '1',
+          license: 'test',
+          sourceUrl: 'https://example.invalid',
+          archiveSha256: '',
+          archiveBytes: 0,
+          parts: {},
+          files: [],
+          parameters: {},
+        ),
+        writing: qwen,
+        writingModels: [qwen, alternative],
+        speechDirectory: Directory('${root.path}/asr'),
+        writingDirectory: qwenDirectory,
+        writingModelDirectories: {
+          qwen.id: qwenDirectory,
+          alternative.id: alternativeDirectory,
+        },
+      );
+
+      final initial = await repo.query();
+      expect(
+        initial
+            .where(
+              (snapshot) =>
+                  snapshot.capability == LocalCapability.textAssistance,
+            )
+            .map((snapshot) => snapshot.status),
+        everyElement(LocalCapabilityStatus.ready),
+      );
+      await repo.clean(LocalCapability.textAssistance, modelId: alternative.id);
+
+      expect(await File('${qwenDirectory.path}/qwen.gguf').exists(), isTrue);
+      expect(
+        await File('${alternativeDirectory.path}/alternative.gguf').exists(),
+        isFalse,
+      );
+      final afterClean = await repo.query();
+      expect(
+        afterClean
+            .singleWhere((snapshot) => snapshot.model?.id == qwen.id)
+            .status,
+        LocalCapabilityStatus.ready,
+      );
+      expect(
+        afterClean
+            .singleWhere((snapshot) => snapshot.model?.id == alternative.id)
+            .status,
+        LocalCapabilityStatus.missing,
+      );
+    },
+  );
+
+  test(
     'clean rejects an installing capability but allows the other capability',
     () async {
       final gate = Completer<void>();

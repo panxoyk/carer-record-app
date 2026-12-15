@@ -1,0 +1,723 @@
+% =====================================================================
+% Memoria de titulación
+% Formato de referencia: plantilla UTFSM / Departamento de Electrónica
+% Trabajo individual nuevo. El Informe de Hito 4 se usa como antecedente.
+% Compilación prevista: latexmk -pdf main.tex
+% =====================================================================
+\documentclass[letterpaper,12pt,oneside]{article}
+
+% ---------- Codificación, idioma y tipografía ----------
+\usepackage[utf8]{inputenc}
+\usepackage[spanish, es-tabla]{babel}
+\usepackage[T1]{fontenc}
+
+% ---------- Estructura, tablas, figuras y código ----------
+\usepackage[titletoc,toc,page]{appendix}
+\usepackage[hyperfirst=false, nonumberlist, acronym]{glossaries}
+\usepackage[margin=1.5cm,font={small,it},labelfont=bf]{caption}
+\usepackage[labelformat=simple]{subcaption}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=apa]{biblatex}
+\addbibresource{references.bib}
+\usepackage{chngcntr}
+\counterwithin{figure}{section}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{txfonts}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage[top=3cm,bottom=3cm,left=4cm,right=3cm,footskip=1.5cm,headheight=1.5cm,headsep=.5cm]{geometry}
+\usepackage{datetime}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{abstract}
+\usepackage{float}
+\usepackage[titles]{tocloft}
+\usepackage{listings}
+\usepackage{color}
+\usepackage{hyperref}
+
+\hypersetup{%
+  colorlinks=false,
+  pdfborderstyle={/S/U/W 0}%
+}
+
+\hyphenation{con-fi-gu-ra-ción}
+\hyphenation{ad-mi-nis-tra-dor}
+\hyphenation{saw-zall}
+
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{gray}{rgb}{0.5,0.5,0.5}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+\lstset{
+  frame=tb,
+  language=sql,
+  aboveskip=0mm,
+  belowskip=0mm,
+  showstringspaces=false,
+  columns=flexible,
+  basicstyle={\ttfamily\scriptsize},
+  numbers=none,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue},
+  commentstyle=\color{dkgreen},
+  stringstyle=\color{mauve},
+  breaklines=true,
+  breakatwhitespace=true,
+  tabsize=3
+}
+
+% ---------- Datos de portada: completar antes de entregar ----------
+\newcommand{\memoriaTitulo}{TÍTULO DE LA MEMORIA}
+\newcommand{\memoriaAutor}{NOMBRE COMPLETO}
+\newcommand{\memoriaMes}{MES}
+\newcommand{\memoriaAnio}{AÑO}
+\newcommand{\profesorGuia}{ASTRID LOZADA VERGARA}
+\newcommand{\profesorCorreferente}{NOMBRE CORREFERENTE}
+
+% ---------- Entornos y formato de página ----------
+\newenvironment{dedication}
+{
+   \cleardoublepage
+   \vspace*{\stretch{8}}
+   \hfill\begin{minipage}[t]{0.66\textwidth}
+   \raggedright
+}%
+{
+   \end{minipage}
+   \clearpage
+}
+
+\fancypagestyle{fancyplain}{
+  \renewcommand{\headrulewidth}{0pt}
+  \fancyhf{}
+  \fancyfoot[R]{\thepage}
+}
+\fancyhf{}
+\lhead{\leftmark}
+\fancyfoot[R]{\thepage}
+\pagestyle{fancy}
+\renewcommand{\sectionmark}[1]{\markboth{\MakeUppercase{\thesection\ :\ #1}}{}}
+
+\addto\captionsspanish{%
+  \renewcommand\appendixname{Anexo}
+  \renewcommand\appendixpagename{Anexos}
+}
+\renewcommand{\appendixtocname}{Anexos}
+\renewcommand\thesubfigure{(\alph{subfigure})}
+
+\renewcommand{\arraystretch}{1.5}
+\renewcommand{\baselinestretch}{1.50}\normalsize
+\renewcommand{\abstractnamefont}{\normalfont\Large\bfseries}
+\renewcommand{\abstractname}{Agradecimientos}
+\newcommand{\quotes}[1]{``#1''}
+
+% Modo noidx: evita ejecutar makeglossaries y simplifica la compilación.
+% Las entradas deben definirse en el preámbulo.
+\makenoidxglossaries
+\input{glosario}
+
+\begin{document}
+
+% =====================================================================
+% PORTADA
+% =====================================================================
+\begin{titlepage}
+\center
+\textbf{\large{UNIVERSIDAD TÉCNICA FEDERICO SANTA MARÍA}}\vspace{-3mm}
+\textbf{\small{DEPARTAMENTO DE ELECTRÓNICA}}\\\vspace{-3mm}
+\textbf{\small{SANTIAGO - CHILE}}\\\vspace{5mm}
+\IfFileExists{figuras/utfsm.jpg}{%
+  \includegraphics[height=4cm]{figuras/utfsm.jpg}%
+}{%
+  \fbox{\parbox[c][4cm][c]{6cm}{\centering Logo UTFSM\\\texttt{figuras/utfsm.jpg}}}%
+}\\\vspace{10mm}
+\textbf{\large{\quotes{\memoriaTitulo}}}\\\vspace{25mm}
+\textbf{\large{\memoriaAutor}}\\\vspace{4mm}
+\textbf{\small{MEMORIA DE TITULACIÓN PARA OPTAR AL TÍTULO DE INGENIERO CIVIL TELEMÁTICO}}\\\vspace{10mm}
+\begin{minipage}{0.4\textwidth}
+\begin{flushleft}
+\textbf{\small{PROFESOR GUÍA:}}\\
+\textbf{\small{PROFESOR CORREFERENTE:}}
+\end{flushleft}
+\end{minipage}
+~
+\begin{minipage}{0.5\textwidth}
+\begin{flushright}
+\textbf{\small{\profesorGuia}}\\
+\textbf{\small{\profesorCorreferente}}
+\end{flushright}
+\end{minipage}
+\\\vspace{20mm}
+\textbf{\small{\memoriaMes\ - \memoriaAnio}}
+\vfill
+\end{titlepage}
+
+% =====================================================================
+% MATERIA PRELIMINAR
+% =====================================================================
+\newpage
+\thispagestyle{fancyplain}
+\pagenumbering{Roman}
+\setcounter{page}{1}
+
+\newpage
+\thispagestyle{fancyplain}
+\section*{\centering Agradecimientos}
+\textit{[Pendiente de redacción: personas e instituciones que contribuyeron al trabajo.]}
+
+\newpage
+\thispagestyle{fancyplain}
+\begin{dedication}
+\textit{[Dedicatoria pendiente de redacción.]}
+\end{dedication}
+
+\newpage
+\thispagestyle{fancyplain}
+\renewcommand{\abstractnamefont}{\normalfont\Large\bfseries}
+\renewcommand{\abstractname}{Resumen}
+\begin{abstract}
+\textit{[Resumen pendiente: problema, objetivo, método, resultados principales y aporte. Extensión sugerida: 250--350 palabras.]}\\
+\textbf{Palabras Clave:} \textit{[palabra clave 1; palabra clave 2; palabra clave 3; palabra clave 4]}
+\end{abstract}
+
+\newpage
+\thispagestyle{fancyplain}
+\renewcommand{\abstractname}{Abstract}
+\begin{abstract}
+\textit{[Abstract pending: problem, objective, method, main results, and contribution. Suggested length: 250--350 words.]}\\
+\textbf{Keywords:} \textit{[keyword 1; keyword 2; keyword 3; keyword 4]}
+\end{abstract}
+
+\newpage
+\thispagestyle{fancyplain}
+\glsaddall
+\printnoidxglossary[type=main,title={Glosario}]
+\printnoidxglossary[type=acronym,title={Acrónimos}]
+
+\newpage
+\thispagestyle{fancyplain}
+\renewcommand{\contentsname}{Tabla de Contenido}
+\renewcommand{\listfigurename}{Índice de Figuras}
+\renewcommand{\listtablename}{Índice de Tablas}
+\tableofcontents
+\newpage
+\thispagestyle{fancyplain}
+\listoffigures
+\newpage
+\thispagestyle{fancyplain}
+\listoftables
+\newpage
+
+\pagenumbering{arabic}
+
+% =====================================================================
+% CUERPO
+% =====================================================================
+\section{Introducción}
+\subsection{Contexto y motivación}
+
+Los modelos de lenguaje de gran tamaño (LLM, por sus siglas en inglés) han ampliado las
+posibilidades de generación, reformulación y síntesis de texto, pero su despliegue habitual depende
+de infraestructura de cómputo y memoria que suele encontrarse en centros de datos. La ejecución en
+un dispositivo móvil ofrece una alternativa para procesar solicitudes con menor dependencia de
+conectividad y reducir la necesidad de transferir el texto de entrada a un proveedor remoto. Sin
+embargo, ubicar la inferencia en el teléfono o la tableta no elimina las restricciones de memoria,
+cómputo, energía y temperatura que condicionan la experiencia de uso. Además, la literatura
+distingue la inferencia estrictamente en el dispositivo de otras formas de computación de borde en
+que parte del trabajo se delega a un servidor próximo o a la nube; estas configuraciones tienen
+fronteras de datos y perfiles de recursos distintos
+\parencite{qu2025mobileedge,chen2026ondevicesurvey}.
+
+Estas tensiones son relevantes cuando la entrada contiene información sensible. En el contexto
+sanitario, un modelo local puede evitar que el texto enviado al modelo tenga que viajar a un
+servicio externo de generación, pero esta propiedad no equivale por sí sola a una garantía integral
+de privacidad, seguridad o confidencialidad. La aplicación puede mantener otros intercambios de red,
+el dispositivo puede conservar artefactos temporales y el acceso a información clínica continúa
+sujeto a controles institucionales. La evaluación de LLM para documentación clínica también requiere
+considerar el origen de los datos y sus condiciones de acceso: conjuntos como MIMIC-IV contienen
+registros clínicos reales y se rigen por condiciones de uso que no son equivalentes a un corpus
+sintético \parencite{johnson2023mimiciv,wang2021biomedicalsummary,tang2026securellama}.
+
+El presente trabajo se sitúa en la evolución de Carer Record App (CRA), un prototipo académico
+concebido como una capa complementaria de contexto clínico para hospitalizaciones. Su propósito de
+producto es relacionar información obtenida desde fuentes autorizadas con notas propias del equipo
+asistencial y facilitar la consulta cronológica de ese contexto. CRA no sustituye la Ficha Clínica
+Electrónica (FCE), no escribe en el registro oficial y no automatiza decisiones clínicas. La
+demostración académica se delimita al uso de datos sintéticos y no equivale a una integración
+hospitalaria productiva. Estas decisiones provienen de la definición vigente del producto y del
+Informe de Hito 4, que se emplea como antecedente documental grupal y no como resultado experimental
+de esta investigación individual \parencite{castillo2026hito4}.
+
+En la dirección vigente de CRA, el procesamiento de audio y las propuestas de texto se conciben
+localmente y con revisión humana. Para la línea de investigación aquí desarrollada, el interés se
+acota a comparar configuraciones de modelos de lenguaje que puedan ejecutarse en dispositivos
+móviles y apoyar tareas sintéticas de documentación clínica. Entre las tareas candidatas se
+encuentran la mejora de la redacción de una nota y la síntesis de notas o eventos de un período
+seleccionado. Su incorporación a una matriz experimental depende de cerrar el protocolo y verificar
+las capacidades correspondientes; la existencia de una decisión de arquitectura o de un propósito en
+el producto no demuestra que la tarea esté implementada ni validada en el dispositivo.
+
+Como punto de partida técnico, el catálogo de la aplicación identifica Qwen3-1.7B-Q4\_K\_M como
+baseline inicial y ofrece, como alternativas independientes, Nanbeige4.3-3B-Q4\_K\_M, Liquid
+LFM3-1.7B-BF16 sin cuantizar y Llama-3.2-3B-Instruct-Q4\_1. La ruta se actualizó a
+\texttt{llamadart} 0.28.0 con llama.cpp 1.1.1 para incluir las arquitecturas requeridas. Estas
+configuraciones son candidatas para la matriz, no una selección definitiva ni evidencia de inferencia
+medida en un teléfono. Su uso experimental queda sujeto a verificar el build nativo, la compatibilidad
+de cada variante con el dispositivo y la reproducibilidad de la configuración.
+
+\subsection{Problema de investigación}
+
+La viabilidad de un modelo móvil no se deduce únicamente de su número de parámetros o del tamaño de
+sus pesos. La experiencia de ejecución depende también de la cuantización y el formato de los pesos,
+del runtime y su backend, de la gestión de la memoria de trabajo y de la caché de claves y valores,
+del procesador y sus aceleradores, de la longitud de la entrada y de la salida, y de las condiciones
+térmicas y energéticas del dispositivo. A su vez, aumentar la velocidad o reducir el consumo puede
+implicar cambios en el cálculo o en el texto de entrada, y por tanto afectar la calidad de la
+salida. Los estudios sobre inferencia móvil y compresión evalúan estas dimensiones con objetivos,
+plataformas y configuraciones diferentes, por lo que sus resultados no pueden trasladarse
+directamente a CRA ni compararse como si provinieran de un único experimento
+\parencite{liu2025m2llm,huang2026yoda,zeng2026h2o,dritsas2026compression,hildebrand2026compression}.
+
+El problema específico consiste, entonces, en determinar qué configuraciones de modelos pequeños,
+dentro de un entorno móvil concreto y para tareas de documentación clínica definidas con datos
+sintéticos, ofrecen un equilibrio razonable entre calidad de salida y costo de ejecución.
+“Equilibrio” no significa maximizar una única métrica. Una salida rápida que omita información
+relevante, altere una negación o agregue contenido no sustentado no satisface la tarea; del mismo
+modo, una salida lingüísticamente adecuada puede resultar impráctica si la carga inicial, el tiempo
+de generación, la memoria requerida o el consumo impiden utilizarla de manera estable. Por ello, la
+calidad de tarea y la eficiencia del sistema deben medirse por separado y luego analizarse en
+conjunto.
+
+La revisión inicial identifica evidencia útil sobre modelos compactos, runtimes móviles, compresión,
+memoria, energía y resumen clínico. No obstante, los trabajos disponibles evalúan teléfonos,
+tabletas, placas de borde o servidores distintos; usan modelos, runtimes, datasets, idiomas,
+longitudes de entrada y métodos de medición diversos. En particular, la evidencia sobre resumen
+clínico no prueba por sí misma que un modelo se ejecute con eficiencia en un teléfono, mientras que
+una medición energética en una tarea móvil no acredita calidad para redactar documentación clínica.
+En las fuentes revisadas para este borrador no se encontró una evaluación que reúna simultáneamente
+la aplicación CRA, las tareas sintéticas en español, la configuración móvil objetivo y un protocolo
+común de calidad, latencia, memoria y energía.
+
+\subsection{Pregunta de investigación}
+
+La pregunta que orienta este borrador es: \emph{¿qué configuraciones de modelos de lenguaje de
+tamaño reducido, ejecutadas localmente en el dispositivo móvil seleccionado para las pruebas,
+ofrecen un equilibrio viable entre calidad de salida, latencia, uso de memoria y consumo energético
+para tareas sintéticas de documentación clínica en CRA?} La pregunta podrá precisarse al cerrar el
+protocolo, especialmente respecto de los modelos, los casos sintéticos y el
+método de cada métrica. La medición de consumo energético se mantendrá solo si se valida un método
+reproducible. La formulación no presupone que exista una configuración
+ganadora ni que la viabilidad técnica implique aptitud clínica.
+
+\subsection{Objetivos}
+
+\subsubsection{Objetivo Principal}
+
+Evaluar experimentalmente configuraciones de modelos de lenguaje de tamaño reducido ejecutadas
+localmente en el Samsung Galaxy S24 FE, caracterizando la calidad de salida, latencia, uso de
+memoria y estabilidad en tareas sintéticas de documentación clínica asociadas a CRA, y consumo
+energético únicamente si puede medirse de forma reproducible.
+
+\subsubsection{Objetivos Específicos}
+\begin{itemize}
+  \item Identificar y documentar modelos y configuraciones candidatos compatibles con la ruta de inferencia local de CRA, registrando modelo y versión, formato y cuantización, runtime y backend, dispositivo y condiciones de ejecución.
+  \item Definir un conjunto reproducible de tareas y entradas sintéticas en español para las capacidades de documentación seleccionadas, junto con criterios explícitos para valorar fidelidad a las fuentes, cobertura de información, omisiones, contenido no sustentado y legibilidad.
+  \item Medir en el Samsung Galaxy S24 FE el tiempo de carga, la latencia de generación completa, el uso de memoria, la estabilidad y el estado térmico de cada configuración; incluir otras métricas solo cuando exista un método reproducible.
+  \item Analizar por separado la calidad de las salidas y el rendimiento del sistema, caracterizando los compromisos entre modelos en el mismo dispositivo sin reducirlos a una métrica única.
+  \item Producir evidencia y un registro de configuración reproducible, explicitando sus límites y evitando extrapolar los resultados a uso clínico, datos reales u otros dispositivos.
+\end{itemize}
+
+\subsection{Alcance y delimitaciones}
+
+El objeto experimental es la inferencia del modelo de lenguaje en el propio dispositivo móvil. La
+investigación no compara proveedores de generación en la nube ni considera equivalente una
+arquitectura que delegue la inferencia a un servidor de borde. Cuando la configuración lo permita,
+se conservarán constantes el runtime y el backend para reducir variables; cualquier cambio necesario
+se documentará como parte de la configuración evaluada y no se atribuirá al modelo de forma aislada.
+El Samsung Galaxy S24 FE, con 8 GB de RAM y 128 GB de almacenamiento, será el único dispositivo
+del estudio; no se comparará con otros teléfonos o tabletas. Quedan pendientes registrar la versión
+de Android y verificar el build y la inferencia nativa en ese equipo, además de seleccionar las
+familias de modelos, las cuantizaciones y el número final de casos y repeticiones.
+
+Las entradas utilizadas en la experimentación serán sintéticas. La evaluación de calidad se refiere
+a las tareas y criterios que se definan para este prototipo; no constituye evaluación clínica,
+validación con profesionales de salud ni evidencia de utilidad asistencial. El trabajo tampoco
+acredita seguridad integral ni cumplimiento normativo. La ejecución local limita ciertos flujos de
+datos hacia servicios de generación externos, pero no convierte a CRA en una aplicación
+completamente fuera de línea: la consulta de información y la persistencia de notas confirmadas
+pertenecen a flujos separados del procesamiento local del modelo.
+
+El estado de implementación se mantendrá diferenciado del plan experimental. En CRA existen rutas de
+IA local con evidencia parcial; el funcionamiento nativo completo debe verificarse en los
+dispositivos de prueba y el resumen de período no está expuesto actualmente en la aplicación. Por
+ello, una tarea puede quedar fuera del conjunto final si no se encuentra implementada o no puede
+prepararse una evaluación reproducible. Las mediciones realizadas en el PC Windows podrán apoyar la
+preselección funcional, pero no se reportarán como rendimiento de un dispositivo móvil.
+
+\subsection{Aporte esperado y organización del escrito}
+
+El aporte esperado es una caracterización experimental, acotada y reproducible de las
+configuraciones de modelos locales que puedan evaluarse en el entorno de CRA. La contribución no
+consiste en proponer que un modelo sea clínicamente seguro ni en generalizar las mediciones a todos
+los teléfonos. Consiste en describir, con suficiente detalle para su interpretación, qué
+configuración se ejecutó, qué tarea sintética se utilizó, cómo se valoró la salida y qué costo de
+sistema se observó. La selección de una alternativa dependerá de la evidencia obtenida y de los
+criterios definidos; no se fija de antemano un ganador.
+
+El resto de la memoria se organiza progresivamente. El Estado del Arte sintetiza modelos pequeños,
+técnicas de compresión, runtimes, evaluación de eficiencia y evaluación de generación clínica; la
+ Propuesta de Solución plantea el entorno experimental y su relación con CRA; los Requisitos y el
+Diseño de Arquitectura especificarán las capacidades y componentes involucrados; la Metodología
+formalizará modelos, tareas, dispositivos, métricas y condiciones. Los Resultados presentarán
+únicamente mediciones reproducibles y las Conclusiones responderán la pregunta dentro de los límites
+de esa evidencia.
+
+\newpage
+\section{Estado del Arte}
+\subsection{Modelos de lenguaje pequeños y ejecución en el dispositivo}
+
+La expresión \emph{ejecución local} puede describir arquitecturas distintas. En inferencia
+\emph{on-device}, el modelo procesa la entrada en el dispositivo del usuario; en computación de
+borde móvil, una parte del cálculo puede trasladarse a un servidor cercano a la red de acceso; en
+una arquitectura híbrida, el sistema distribuye operaciones entre el móvil, el borde y la nube.
+Estos diseños difieren en recursos, conectividad, latencia y exposición de datos. Por ello, la
+literatura de Mobile Edge Intelligence es útil para ordenar el espacio de diseño, pero sus
+resultados sobre descarga de tareas o colaboración con servidores no constituyen evidencia directa
+sobre una aplicación que ejecuta íntegramente la generación en el teléfono
+\parencite{qu2025mobileedge}.
+
+Una respuesta a las restricciones del dispositivo combina el diseño de modelos compactos con
+técnicas de compresión y optimización del sistema. Un survey de LLM en dispositivo organiza estas
+estrategias alrededor de la compresión del modelo y la optimización de la inferencia, mientras que
+un análisis comparativo estudia cuantización, poda y ajuste eficiente de parámetros en distintas
+familias de modelos y plataformas, incluidos teléfonos inteligentes. Estos trabajos muestran que el
+tamaño de los pesos es solo una parte de la viabilidad: los resultados dependen de la tarea, el
+hardware y la ruta de despliegue, y no determinan por sí solos cuál modelo es apropiado para el
+idioma o la carga clínica de CRA \parencite{chen2026ondevicesurvey,hildebrand2026compression}.
+
+El tamaño nominal tampoco basta para anticipar el costo en ejecución. La memoria residente incluye
+más que el archivo de pesos: intervienen la representación cuantizada, los buffers temporales, las
+activaciones, la caché de claves y valores, el contexto solicitado y los mecanismos de
+administración del sistema operativo. Asimismo, reducir el tamaño del modelo no garantiza que la
+latencia mejore en la misma proporción si el runtime no dispone de kernels adecuados o si el cuello
+de botella está en el ancho de banda de memoria. En consecuencia, conviene tratar la configuración
+de inferencia como una combinación de modelo, pesos, runtime, backend, sistema operativo y
+dispositivo, y no como una propiedad aislada del nombre del modelo
+\parencite{chen2026ondevicesurvey,hildebrand2026compression,zeng2026h2o}.
+
+\subsection{Compresión, cuantización y restricciones de recursos}
+
+La compresión puede incluir cuantización, poda y otras transformaciones de los pesos; el ajuste
+eficiente de parámetros aborda un problema distinto, pues modifica una parte acotada del modelo para
+adaptarlo a una tarea. Las técnicas no son intercambiables: difieren en qué recursos buscan reducir,
+qué cambios aplican al modelo y qué efectos pueden producir en la calidad. La comparación empírica
+de técnicas de compresión informa resultados que varían entre familias de modelos y plataformas; por
+ello, un cambio de representación no debe tratarse como una mejora independiente del runtime, el
+backend y la carga evaluada \parencite{chen2026ondevicesurvey,hildebrand2026compression}.
+
+La compresión consciente del despliegue recuerda que la reducción teórica de bits, parámetros u
+operaciones no garantiza una mejora operacional. En su comparación de modelos y hardware, Hildebrand
+et al. consideran, entre otras medidas, memoria pico, tiempo hasta el primer token, velocidad de
+generación y longitud de contexto; sus resultados dependen de la plataforma y la configuración
+utilizadas. Para esta investigación, por tanto, se deben registrar el formato y nivel de
+cuantización, el runtime, el backend y las herramientas de conversión, manteniendo visibles esas
+diferencias cuando se comparen configuraciones completas
+\parencite{dritsas2026compression,hildebrand2026compression}.
+
+\subsection{Runtimes y optimización de inferencia móvil}
+
+Los runtimes determinan cómo se traduce el grafo del modelo a las operaciones disponibles en
+unidades centrales de procesamiento (CPU), unidades de procesamiento gráfico (GPU) o unidades de
+procesamiento neuronal (NPU). Los trabajos de inferencia móvil revisados exploran mecanismos
+distintos: m\textsuperscript{2}LLM coordina memoria, latencia y energía; YODA examina la asignación
+de recursos de CPU separando prefill y generación; H2O se enfoca en el uso de memoria y el
+movimiento de pesos; y CALSI modifica el cómputo por capas según el contexto y un presupuesto de
+calidad. Como requieren rutas de ejecución y configuraciones propias, sus resultados no son medidas
+transferibles al runtime GGUF integrado en CRA
+\parencite{liu2025m2llm,huang2026yoda,zeng2026h2o,luo2026calsi}.
+
+En lugar de optimizar una sola métrica, m\textsuperscript{2}LLM plantea una coordinación de memoria,
+latencia, energía y calidad de modelo, separando el procesamiento del prompt de la generación token
+a token. El trabajo informa sus resultados en un Realme GT5 Pro con Snapdragon 8 Gen 3 y emplea
+técnicas de personalización, carga por bloques, compresión de prompts y planificación de recursos.
+Los máximos de aceleración y ahorro energético publicados corresponden a sus modelos, cargas y
+comparaciones de referencia; no predicen el desempeño de otro teléfono o runtime. Su aporte
+metodológico para esta memoria es hacer explícitos el tiempo hasta el primer token, el costo de
+prefill y el de decode, y considerar el costo agregado de los componentes auxiliares
+\parencite{liu2025m2llm}.
+
+YODA se centra en el consumo energético del motor y analiza la elección de recursos de CPU para la
+generación. Su evaluación se realizó en siete dispositivos y separa prefill y decode; bajo las
+cargas estudiadas, el artículo identifica que la generación puede dominar el consumo total. La
+distribución reportada depende del dispositivo, el modelo, el backend y la longitud de la solicitud,
+por lo que no constituye una proporción universal aplicable a cualquier inferencia móvil. H2O se
+concentra en la presión de memoria y el solapamiento de lectura de pesos con cómputo, y reporta
+reducciones de memoria pico en sus propias configuraciones móviles y de borde. Sus resultados,
+construidos con modificaciones del runtime y pruebas de memoria/latencia, tampoco son una
+comparación de calidad de generación en documentación clínica \parencite{huang2026yoda,zeng2026h2o}.
+
+CALSI estudia el salto contextual de capas para asignar distinto cómputo a diferentes tokens, con el
+objetivo de cambiar latencia bajo presupuestos de calidad. Sus experimentos en Jetson Orin AGX y
+Orin NX muestran el compromiso que puede existir entre reducir operaciones y preservar métricas de
+tarea; el método exige intervenir en el motor y gestionar el estado de la caché. Por tanto, no
+equivale a comparar modelos GGUF sin modificación en un runtime existente. En conjunto,
+m\textsuperscript{2}LLM, YODA, H2O y CALSI ilustran problemas del sistema —prefill, generación,
+energía, memoria y cómputo adaptativo—, pero difieren en dispositivos, modelos, cargas y mecanismos.
+Sus cifras se citan como resultados internos de cada estudio, no como una tabla de posiciones entre
+artículos \parencite{luo2026calsi}.
+
+\subsection{Privacidad y límites de la inferencia local}
+
+La ejecución local puede reducir la transferencia del prompt a proveedores de generación, pero no es
+una propiedad de seguridad suficiente por sí misma. La superficie de riesgo incluye el
+almacenamiento local de pesos y temporales, los permisos del sistema operativo, los flujos de
+entrada y salida, las interfaces de red y la seguridad del dispositivo. SecureLLaMa explora la
+protección de los pesos de un LLM dentro de un entorno de ejecución confiable en una plataforma
+Jetson. Su modelo de amenaza se enfoca en proteger el modelo frente al sistema operativo normal y
+deja fuera, entre otras cuestiones, la confidencialidad e integridad de prompts y respuestas. Este
+alcance ayuda a distinguir la protección de propiedad intelectual del modelo de la protección del
+contenido clínico, y no implica que una aplicación iOS o Flutter herede las garantías de ese
+prototipo \parencite{tang2026securellama}.
+
+Para CRA, esta distinción conduce a una afirmación acotada: la inferencia local evita que la
+solicitud destinada al modelo tenga que enviarse a un proveedor remoto de generación dentro del
+flujo diseñado. No demuestra privacidad total, ausencia de comunicaciones de la aplicación, borrado
+completo de temporales, resistencia frente a un dispositivo comprometido ni cumplimiento normativo.
+La evaluación de inferencia y la verificación de controles de privacidad son líneas distintas,
+aunque ambas deban considerarse en el diseño del sistema.
+
+\subsection{Evaluación de calidad, eficiencia y reproducibilidad}
+
+La evaluación de documentación clínica necesita instrumentos que distingan dimensiones de calidad
+propias de la tarea. Croxford et al. desarrollan y validan el PDSQI-9 para valorar resúmenes
+clínicos generados a partir de documentación de proveedores; Asgari et al. proponen un marco con
+taxonomía de errores y evaluación de seguridad clínica y alucinaciones. Estos trabajos ofrecen
+referentes para definir una rúbrica, pero no constituyen una escala universal para cualquier salida
+ni sustituyen la adaptación y validación del instrumento en las tareas sintéticas en español de CRA
+\parencite{croxford2025pdsqi,asgari2025safetysummary}.
+
+Desde la perspectiva de sistema, es necesario distinguir al menos la carga del modelo, el tiempo
+hasta el primer token, el tiempo total y la velocidad de generación. El tiempo hasta el primer token
+refleja en gran medida el prefill y la preparación de la respuesta; el decode genera tokens
+sucesivos y puede tener un perfil distinto de memoria y energía. Para que esos valores sean
+interpretables se deben fijar o registrar las longitudes de entrada y salida, el estado frío o
+caliente, la cantidad de repeticiones y el criterio de medición. El uso de memoria también requiere
+definir si se reporta memoria residente, memoria pico del proceso o alguna métrica específica de la
+plataforma. La energía debe caracterizarse junto con el método, el dispositivo y sus condiciones:
+m\textsuperscript{2}LLM y YODA informan mediciones en sus propios entornos, mientras que el estudio
+de HAR evalúa teléfonos Android en una tarea distinta; sus cifras no deben mezclarse directamente
+\parencite{liu2025m2llm,huang2026yoda,an2025har}.
+
+En las evaluaciones de generación clínica se combinan métricas automáticas con valoración humana,
+pero los instrumentos y las tareas varían. Ahmed y Yousuf Sadeque evalúan notas generadas a partir
+de conversaciones con medidas de similitud y revisión de un médico; Hartman et al. estudian notas de
+traspaso de urgencias con medidas automáticas y un marco centrado en seguridad; Golchini et al.
+comparan resúmenes de una línea en urgencias mediante valoraciones de precisión, completitud y
+utilidad clínica. Tung et al., en cambio, trabajan con registros ficticios de consultas urológicas.
+Estos diseños aportan ejemplos de evaluación, no una escala común ni evidencia de rendimiento móvil
+o validación clínica transferible a CRA
+\parencite{ahmed2026clinicalnotes,hartman2024handoff,golchini2026edsummary,tung2024dischargeletters}.
+
+La fidelidad y la cobertura son dimensiones relacionadas, pero no equivalentes. El PDSQI-9 y el
+marco de seguridad clínica de Asgari et al. ofrecen ejemplos de evaluación de la calidad y los
+errores en resúmenes clínicos; Dehkordi et al. valoran completitud, corrección e integridad
+estructural en resúmenes de notas de alta, y Aali et al. estudian la síntesis del curso hospitalario
+con un benchmark y una evaluación clínica. Para CRA, estos antecedentes justifican definir por
+separado la información que debe conservarse, las omisiones, el contenido no sustentado, las
+negaciones y la temporalidad; las fuentes citadas no fijan por sí mismas la rúbrica que se utilizará
+\parencite{croxford2025pdsqi,asgari2025safetysummary,dehkordi2025highlights,aali2025bhc}.
+
+\subsection{Modelos de lenguaje y documentación clínica}
+
+La síntesis de texto biomédico y de registros clínicos antecede a la adopción reciente de LLM. Una
+revisión sistemática de trabajos publicados entre 2013 y 2021 encuentra diversidad de entradas,
+propósitos, métodos y formas de evaluación, con predominio de evaluaciones intrínsecas en el corpus
+incluido. Una revisión de alcance sobre NLP aplicado a notas psiquiátricas describe, además, tareas
+y paradigmas diversos, incluidos desarrollos recientes con LLM. En conjunto, estas revisiones
+muestran que la calidad y pertinencia de una salida dependen del tipo de documento y de la tarea;
+las métricas automáticas por sí solas no describen necesariamente la utilidad del contenido para una
+actividad clínica \parencite{wang2021biomedicalsummary,rao2026psychnotes}.
+
+La disponibilidad de corpus clínicos permite construir comparaciones, pero su naturaleza impone
+límites de acceso y uso. MIMIC-IV es un conjunto de datos de registros electrónicos de salud
+disponible para investigación bajo sus condiciones de acceso; no es un conjunto sintético. Naemi y
+Sahafi lo utilizan para estudiar el resumen de notas clínicas, mientras que Aali et al. presentan
+MIMIC-IV-BHC, un conjunto de pares de notas y resúmenes breves del curso hospitalario, junto con un
+benchmark de modelos generales y adaptados al ámbito de salud. Sus hallazgos pertenecen a los datos,
+modelos, tareas y plataformas de esos estudios, y no demuestran comportamiento en un teléfono ni
+para notas sintéticas en español \parencite{johnson2023mimiciv,naemi2026mimicsummary,aali2025bhc}.
+
+En el ámbito de tareas clínicas, GoT-HCS propone resumir el curso de una hospitalización organizando
+eventos y relaciones mediante una estructura jerárquica. MedESM estudia la generación de resúmenes
+estructurados de notas con un modelo compacto y evaluación humana y automatizada. Ambos trabajos
+aportan antecedentes sobre la organización del contenido y la adaptación de modelos a documentación,
+pero sus configuraciones experimentales no equivalen a una ejecución local en un teléfono. En otra
+escala, Xu et al. evaluaron seis modelos de 8 a 24 mil millones de parámetros con datos clínicos en
+francés de un hospital suizo y encontraron que el desempeño variaba por tarea, con limitaciones en
+tareas complejas como resumen clínico; ese estudio tampoco prueba rendimiento en el hardware móvil
+ni en las tareas sintéticas en español de CRA
+\parencite{alhashmi2026gothcs,dias2025medesm,xu2026smallhospital}.
+
+La variabilidad de las salidas es otra dimensión relevante. SPeC estudia la variación de desempeño
+de resúmenes clínicos bajo diferentes prompts y presenta un mecanismo de calibración con prompts
+suaves para reducir parte de esa variabilidad en sus modelos y condiciones experimentales. Dehkordi
+et al. examinan, en un conjunto pequeño de notas de alta, el efecto de destacar información
+detallada antes de generar resúmenes; Oliveira et al. describen un sistema de resumen de notas de
+alta y reúnen retroalimentación de usuarios. Estos trabajos refuerzan que la entrada, el prompt y el
+flujo de generación forman parte de la tarea evaluada. No establecen que esos mecanismos sean
+necesarios o compatibles con un runtime móvil ni que se transfieran a las tareas de CRA
+\parencite{chuang2024spec,dehkordi2025highlights,oliveira2025clinicalnotes}.
+
+El trabajo sobre un modelo pequeño para reconocimiento de actividades humanas (HAR) aporta evidencia
+complementaria de inferencia en teléfonos comerciales y combina una evaluación semántica
+estructurada con mediciones energéticas. Su tarea, sus participantes, sus señales y sus idiomas no
+son clínicos ni equivalentes a la edición o el resumen de notas. Su pertinencia es metodológica:
+muestra la conveniencia de describir qué elementos de la salida se comparan y de asociar la medición
+energética con el dispositivo y el backend, sin trasladar sus puntuaciones o estimaciones de batería
+a CRA \parencite{an2025har}.
+
+Otros estudios abordan tareas de extracción y despliegue en registros electrónicos de salud. Griot
+et al. describen un asistente con un LLM de gran tamaño instalado en infraestructura hospitalaria y
+conectado a una FCE; Shapiro et al. evalúan la extracción de tratamientos para psoriasis desde notas
+clínicas, y Fisher et al. presentan una canalización para extraer variables de notas de pacientes
+con linfedema. Son escenarios y fronteras de cómputo distintos —incluidos servicios alojados fuera
+del dispositivo— y no evidencia de inferencia móvil, de validación clínica de CRA ni de equivalencia
+con tareas de resumen
+\parencite{griot2025ehrimplementation,shapiro2025psoriasis,fisher2026lymphedema}.
+
+\subsection{Síntesis crítica y brecha de investigación}
+
+La literatura revisada ofrece evidencia en niveles complementarios: diseño y compresión de modelos,
+motores móviles, planificación de memoria y energía, instrumentos de evaluación clínica y generación
+de documentación. No constituye, sin embargo, una única base experimental comparable. Un resultado
+de Jetson no representa un teléfono; un backend Android no caracteriza automáticamente iOS; una
+prueba en servidor con notas reales no demuestra inferencia local en un prototipo; y una medida de
+calidad en HAR o en un resumen de alta no establece fidelidad en tareas sintéticas distintas. La
+interpretación de cualquier cifra publicada debe conservar el modelo, la versión, el runtime, el
+dispositivo, la carga, el método y la métrica que la generaron
+\parencite{liu2025m2llm,huang2026yoda,zeng2026h2o,luo2026calsi,dias2025medesm,croxford2025pdsqi}.
+
+De esta revisión se desprenden cuatro necesidades para la investigación. Primero, delimitar con
+precisión la frontera del sistema evaluado: inferencia local del modelo, sin confundirla con una
+solución edge-cloud ni con la conectividad necesaria para otros servicios de la aplicación. Segundo,
+caracterizar el costo sobre dispositivos físicos con configuraciones registradas y métricas
+diferenciadas de generación, memoria y energía. Tercero, evaluar la salida según la tarea, con
+entradas sintéticas y criterios que midan conservación de información, respaldo en las fuentes,
+omisiones y contenido no sustentado, además de aspectos de legibilidad. Cuarto, reportar la
+variación y las limitaciones de modo que la comparación se refiera a las condiciones efectivamente
+observadas
+\parencite{qu2025mobileedge,dritsas2026compression,hildebrand2026compression,chuang2024spec,croxford2025pdsqi}.
+
+La brecha que aborda esta memoria está así delimitada: caracterizar configuraciones de modelos
+pequeños ejecutadas localmente en el entorno móvil de CRA y estudiar su compromiso entre calidad de
+salida y recursos para tareas sintéticas de documentación clínica. La contribución se construirá
+mediante un protocolo propio y evidencia experimental propia, que aún no está disponible. Hasta
+realizar esas pruebas, los estudios reseñados justifican la pregunta y orientan el diseño, pero no
+permiten afirmar qué configuración será adecuada, más eficiente o preferible para CRA.
+
+% Ejemplos de uso (descomentar cuando existan las referencias y figuras):
+% \textcite{claveBibliografica}
+% \gls{asr}
+% \begin{figure}[H]
+%   \centering
+%   \includegraphics[width=0.7\textwidth]{figuras/ejemplo.png}
+%   \caption{Descripción de la figura.}
+%   \caption*{\textbf{Fuente:} elaboración propia.}
+%   \label{fig:ejemplo}
+% \end{figure}
+
+\newpage
+\section{Propuesta de Solución}
+\subsection{Alcance de la propuesta}
+
+La propuesta consiste en caracterizar configuraciones de modelos de lenguaje ejecutadas localmente en el Samsung Galaxy S24 FE, utilizando Carer Record App (CRA) como contexto de producto y como punto de partida técnico. No plantea desplegar una nueva capacidad clínica ni evaluar CRA como sistema asistencial completo. El objeto de estudio es la ejecución del modelo, su costo y la calidad de sus salidas en tareas sintéticas y acotadas de documentación clínica. Esta delimitación mantiene separadas la evolución del prototipo, la investigación individual y los resultados experimentales que todavía no existen.
+
+CRA es un prototipo académico desarrollado con datos sintéticos. En el flujo de nota textual, la asistencia para mejorar la redacción es opcional: el modelo devuelve una sugerencia editable y la persona autora decide si la corrige, confirma o descarta. Si el modelo no está disponible o falla, el caso de uso conserva el texto escrito por la persona y permite continuar sin asistencia. El borrador y la solicitud de generación permanecen en el dispositivo; al confirmar, la aplicación envía a Supabase el texto final del hito y los metadatos técnicos permitidos. Por ello, que la generación sea local no significa que toda la aplicación funcione sin conexión ni que el texto confirmado permanezca en el dispositivo. La generación, el acceso a datos y la publicación son operaciones separadas.
+
+El repositorio abstrae la generación mediante \texttt{SynthesisProvider} y dispone de un adaptador GGUF y de un proveedor falso determinista. Las pruebas dirigidas del caso de uso pueden comprobar estados y manejo de fallos con ese proveedor falso, pero no demuestran que el adaptador real complete inferencia nativa ni permiten estimar su rendimiento. El Informe de Hito 4 se considera antecedente grupal para el diseño del producto y sus requisitos, no una evaluación experimental de esta memoria ni evidencia de inferencia medida en un dispositivo \parencite{castillo2026hito4}.
+
+\subsection{Configuración experimental propuesta}
+
+Se propone evaluar cada alternativa como una configuración completa, identificando el modelo y su versión, el formato y la cuantización de los pesos, el runtime, el backend, los parámetros de inferencia y el dispositivo utilizado. Este enfoque evita atribuir al modelo diferencias que puedan provenir de otra capa del sistema. Cuando sea posible mantener constantes el runtime y el backend, se hará para reducir variables; si una alternativa requiere cambios, estos se registrarán como parte de la configuración y se interpretarán como tales.
+
+Como baseline inicial, el catálogo de CRA declara el GGUF \texttt{Qwen3-1.7B-Q4\_K\_M}; las otras alternativas son Nanbeige4.3-3B-Q4\_K\_M, Liquid LFM3-1.7B-BF16 y Llama-3.2-3B-Instruct-Q4\_1. El runtime configurado es \texttt{llamadart} 0.28.0 sobre llama.cpp 1.1.1. Para Qwen se propone un contexto de 2048 tokens, cuatro hilos y un máximo de 512 tokens; el adaptador usa temperatura 0.2 y desactiva el razonamiento interno. Estos parámetros describen candidatos, no configuraciones ya medidas. Se mantendrán iguales para otros modelos cuando sean compatibles; toda excepción se registrará como parte de la configuración. La descarga y verificación SHA-256 de los pesos se reportarán aparte de la inferencia.
+
+\subsection{Batería de tareas y corpus sintético}
+
+Se evaluarán las mismas tres tareas con entradas sintéticas en español, preanotadas antes de generar las respuestas. La mejora de notas es la tarea principal conectada con CRA; la señalización de entidades y el resumen de período forman parte de la batería formal como benchmarks aislados del adaptador, no como flujos disponibles para usuarios:
+
+\begin{itemize}
+  \item \textbf{Mejora de redacción de notas (tarea principal):} entregar una nota sintética con hechos de referencia y pedir una reescritura. Medir cobertura de hechos, omisiones, afirmaciones no respaldadas, contradicciones y cambios de negación, temporalidad, cantidades o unidades; valorar además claridad y seguimiento de instrucciones con una rúbrica anclada.
+  \item \textbf{Señalización de entidades (benchmark aislado):} entregar texto sintético con spans y tipos anotados de antemano. Medir validez del JSON, offsets dentro del texto y precisión, recall y F1 con coincidencia exacta de límites y tipo, incluyendo falsos positivos y negativos. Es una evaluación directa del adaptador; la UI NER de CRA no está implementada.
+  \item \textbf{Resumen de período (benchmark aislado):} entregar eventos sintéticos fechados y hechos de referencia. Medir cobertura, omisiones, afirmaciones no sustentadas o contradictorias, y conservación del orden temporal y las negaciones. El resumen no está expuesto como flujo de usuario en CRA.
+\end{itemize}
+
+Como piloto se usarán tres casos por tarea, uno corto, uno mediano y uno largo. La propuesta inicial para la evaluación formal es 12 casos por tarea (cuatro por longitud: 50--100, 101--250 y 251--500 palabras) y tres generaciones por caso y modelo. Se registrará la longitud exacta; se comprobará que la entrada y el máximo de salida caben en el contexto configurado. El conteo final y la rúbrica deberán cerrarse tras el piloto y la revisión académica; las tres tareas confirmadas se conservarán en la batería. Cada caso tendrá una lista de hechos esperados y errores críticos definida antes de observar las salidas; cuando sea posible, la puntuación se realizará sin mostrar la identidad del modelo.
+
+La evaluación de las tres tareas requiere un runner reproducible en Android que invoque el adaptador GGUF real con casos sintéticos versionados y registre cada salida sin persistirla como nota. Esta frontera es necesaria porque NER y resumen no cuentan con UI completa y las pruebas existentes con proveedor falso no miden la inferencia del modelo.
+
+El Samsung Galaxy S24 FE, con 8 GB de RAM y 128 GB de almacenamiento, será el único dispositivo de medición. Antes del piloto se registrarán la versión de Android/One UI, el parche de seguridad, el espacio libre, RAM Plus, el hash de la build instalada y el estado de batería. Calidad y latencia se medirán con la misma build \texttt{release} para todos los modelos; la memoria se perfilará en sesiones separadas con build \texttt{profile}, sin comparar sus tiempos con los de \texttt{release}. La preparación mantendrá constantes las opciones de energía, brillo y estado de carga; se evitarán actualizaciones y tareas de fondo durante las sesiones. Los modelos se instalarán y verificarán antes de las pruebas. La generación se probará con datos sintéticos y sin publicar notas.
+
+\subsection{Evaluación prevista y límites}
+
+La calidad se analizará separadamente del rendimiento y por tarea. Para cada salida se registrarán hechos conservados, omitidos y añadidos sin respaldo; cambios de negación, temporalidad o cantidades; y cumplimiento del formato solicitado. La legibilidad y el seguimiento de instrucciones se puntuarán con una escala propuesta de 0 a 2: 0 indica salida inutilizable o que incumple la instrucción; 1, salida parcialmente útil que requiere correcciones importantes; 2, salida clara y ajustada que requiere como máximo cambios menores. La definición se fijará antes de la evaluación. Estos resultados describirán únicamente las tareas sintéticas y no equivalen a validación clínica, evaluación de utilidad asistencial ni revisión profesional.
+
+El rendimiento se medirá en dos momentos. La carga se cronometrará desde la invocación de \texttt{load} hasta que el modelo quede disponible, en cinco arranques de proceso por modelo; se denominarán cargas de proceso nuevo, pues no se limpia la caché del sistema operativo. La latencia de generación se medirá desde la llamada al proveedor hasta que devuelve la respuesta completa, con el modelo ya cargado; se hará una generación de calentamiento por tarea, excluida de las métricas, y tres ejecuciones por caso. Los resultados se resumirán por modelo, tarea y longitud con mediana y rango intercuartílico.
+
+La ruta actual devuelve la respuesta completa y no expone el primer token; por ello no se reportará TTFT salvo que se implemente y valide una medición en streaming. Los tokens por segundo solo se incluirán si se obtiene un conteo exacto de tokens generados; si no, se informará la latencia completa y la longitud de salida, sin estimar throughput a partir de caracteres. La memoria PSS/peak se medirá con el mismo perfilador en sesiones separadas de las pruebas de latencia. Se registrarán timeout, salida vacía o malformada, error, cierre inesperado y temperatura/estado térmico antes y después. No se inferirá energía a partir del porcentaje de batería; el consumo energético quedará fuera si no se dispone de una medición repetible por ejecución.
+
+El aporte esperado de la investigación es una caracterización acotada y reproducible de las configuraciones efectivamente probadas, con sus compromisos y límites. No se presupone que alguna alternativa resulte viable o preferible. Tampoco se extrapolarán los resultados a datos reales, otros idiomas, dispositivos no evaluados, uso productivo o desempeño clínico. Hasta ejecutar las pruebas, la propuesta define cómo organizar la evaluación, pero no informa resultados propios ni conclusiones sobre la calidad o el rendimiento de los modelos.
+
+\newpage
+\section{Requisitos del Sistema}
+% Guía: requisitos funcionales y no funcionales relevantes para la
+% experimentación; distinguir requisitos de producto, protocolo y medición.
+\textit{[Pendiente de redacción.]}
+
+\newpage
+\section{Diseño de Arquitectura del Sistema}
+% Guía: arquitectura de CRA y del entorno experimental; separar app,
+% backend, fuente sintética, runtime local y componentes de medición.
+\textit{[Pendiente de redacción.]}
+
+\newpage
+\section{Metodología}
+% Guía: pregunta, hipótesis, modelos, runtime, cuantización, dispositivos,
+% corpus sintético, tareas, métricas, condiciones, repeticiones y análisis.
+\textit{[Pendiente de redacción.]}
+
+\newpage
+\section{Resultados}
+% Guía: presentar solo resultados obtenidos y trazables. Separar calidad
+% de rendimiento; incluir tablas, figuras, dispersión y límites.
+\textit{[Pendiente de redacción.]}
+
+\newpage
+\section{Conclusiones}
+% Guía: responder la pregunta, sintetizar evidencia, declarar límites y
+% proponer trabajo futuro. No afirmar eficacia clínica ni producción.
+\textit{[Pendiente de redacción.]}
+
+% =====================================================================
+% REFERENCIAS
+% =====================================================================
+\newpage
+\fancyhf{}
+\lhead{\leftmark}
+\fancyfoot[R]{\thepage}
+\pagestyle{fancy}
+\pagenumbering{gobble}
+\pagestyle{plain}
+\printbibliography[heading=bibintoc,title={Referencias}]
+
+% =====================================================================
+% ANEXOS
+% =====================================================================
+\newpage
+\begin{appendices}
+\section{Material complementario}
+\textit{[Pendiente: instrumentos, configuraciones, tablas extensas, guiones de prueba u otro material que no corresponda al cuerpo.]}
+\end{appendices}
+
+\end{document}

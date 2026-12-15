@@ -2,11 +2,11 @@ import 'dart:convert';
 
 /// Versioned manifest of the local text-assistance model (ADR-017).
 ///
-/// `app/assets/llm_model_manifest.json` records origin, licence, version and
-/// integrity. The weights are never committed: they are downloaded on first use
-/// into the application support directory, verified, and deleted when they fail
-/// verification. A missing model is not an error — the milestone is published
-/// with the author's own text.
+/// `app/assets/llm_model_catalog.json` records the model choices, origin,
+/// licence, runtime, version and integrity. The weights are never committed:
+/// they are downloaded individually into the application support directory,
+/// verified, and deleted when they fail verification. A missing model is not an
+/// error — the milestone is published with the author's own text.
 
 class LlmModelManifest {
   const LlmModelManifest({
@@ -21,6 +21,10 @@ class LlmModelManifest {
     required this.sha256,
     required this.bytes,
     required this.parameters,
+    this.displayName = '',
+    this.quantization = '',
+    this.architecture = '',
+    this.purpose = '',
   });
 
   final String id;
@@ -42,6 +46,10 @@ class LlmModelManifest {
   final String sha256;
   final int bytes;
   final Map<String, Object?> parameters;
+  final String displayName;
+  final String quantization;
+  final String architecture;
+  final String purpose;
 
   factory LlmModelManifest.fromJson(Map<String, Object?> json) {
     return LlmModelManifest(
@@ -55,6 +63,10 @@ class LlmModelManifest {
       fileName: json['file_name'] as String? ?? '',
       sha256: (json['sha256'] as String? ?? '').toLowerCase(),
       bytes: (json['bytes'] as num?)?.toInt() ?? 0,
+      displayName: json['display_name'] as String? ?? '',
+      quantization: json['quantization'] as String? ?? '',
+      architecture: json['architecture'] as String? ?? '',
+      purpose: json['purpose'] as String? ?? '',
       parameters: Map<String, Object?>.from(
         (json['parameters'] as Map<Object?, Object?>?) ??
             const <String, Object?>{},
@@ -70,6 +82,26 @@ class LlmModelManifest {
       );
     }
     return LlmModelManifest.fromJson(Map<String, Object?>.from(value));
+  }
+
+  static List<LlmModelManifest> parseCatalog(String source) {
+    final value = jsonDecode(source);
+    if (value is! List<Object?>) {
+      throw const FormatException('El catálogo de modelos debe ser una lista.');
+    }
+    final catalog = value
+        .map((item) {
+          if (item is! Map<Object?, Object?>) {
+            throw const FormatException('Entrada de modelo no válida.');
+          }
+          return LlmModelManifest.fromJson(Map<String, Object?>.from(item));
+        })
+        .toList(growable: false);
+    if (catalog.isEmpty ||
+        catalog.map((model) => model.id).toSet().length != catalog.length) {
+      throw const FormatException('El catálogo debe tener modelos únicos.');
+    }
+    return catalog;
   }
 
   Uri get downloadUri => Uri.parse('$sourceUrl/$file');

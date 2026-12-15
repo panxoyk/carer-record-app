@@ -9,6 +9,7 @@ import '../../core/security/biometric_lock.dart';
 import '../../core/router/administration_navigation.dart';
 import '../../domains/auth/presentation/auth_providers.dart';
 import '../../domains/auth/presentation/sign_out_action.dart';
+import '../../domains/fhir_demo/presentation/hapi_demo_providers.dart';
 import '../../domains/institutional/domain/iam_entities.dart';
 import '../../domains/institutional/presentation/iam_providers.dart';
 
@@ -19,6 +20,7 @@ class SettingsScreen extends ConsumerWidget {
     final contexts = ref.watch(iamContextsProvider);
     final iam = ref.watch(iamContextProvider);
     final session = ref.watch(sessionProvider);
+    final showFhirDiagnostics = ref.watch(fhirDemoDiagnosticsEnabledProvider);
     return Scaffold(
       extendBody: true,
       bottomNavigationBar: const ClinicalBottomNavigation(
@@ -254,6 +256,20 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  if (showFhirDiagnostics) ...[
+                    const SizedBox(height: 18),
+                    ClinicalSettingsSection(
+                      title: 'Diagnóstico local (debug)',
+                      children: [
+                        ClinicalSettingsRow(
+                          label: 'HAPI FHIR · datos sintéticos',
+                          icon: Icons.hub_outlined,
+                          isLast: true,
+                          onTap: () => context.go('/hapi-demo'),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   if (administrationDestinations.isNotEmpty) ...[
                     ClinicalSettingsSection(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +8,7 @@ import '../../domains/auth/presentation/auth_screens.dart';
 import '../../domains/on_device_ai/presentation/model_setup_screen.dart';
 import '../../domains/on_device_ai/presentation/model_management_screen.dart';
 import '../../domains/on_device_ai/presentation/model_setup_providers.dart';
+import '../../domains/fhir_demo/presentation/hapi_demo_screen.dart';
 import '../../domains/patient/presentation/patient_screens.dart';
 import '../../domains/handoff/presentation/handoff_screen.dart';
 import '../presentation/settings_screen.dart';
@@ -37,6 +39,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     redirect: (context, state) async {
       final location = state.matchedLocation;
+      if (location == '/hapi-demo' && !kDebugMode) return '/settings';
       const publicPaths = {'/login', '/recover', '/setup'};
       final modelsReady = await ref
           .read(modelReadinessProvider.future)
@@ -96,6 +99,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/models',
         builder: (_, __) => const ModelManagementScreen(),
       ),
+      GoRoute(path: '/hapi-demo', builder: (_, __) => const HapiDemoScreen()),
       GoRoute(path: '/login', builder: (_, __) => const SignInScreen()),
       GoRoute(
         path: '/recover',

@@ -10,7 +10,7 @@ Las etapas objetivo siguientes siguen siendo diseño futuro; para el corte actua
 
 ## 1. Objetivo
 
-Este flujo operacionaliza la decisión de [Integración FHIR R4](../06-fhir-integration.md). Describe una importación de solo lectura desde una FCE simulada con datos sintéticos hacia el modelo interno. No describe funcionalidad ya presente: `scripts/data_pipeline/main.py:1-15` es todavía un scaffold y no contiene cliente, parser ni persistencia FHIR.
+Este flujo operacionaliza la decisión de [Integración FHIR R4](../06-fhir-integration.md). Describe una importación de solo lectura desde una FCE simulada con datos sintéticos hacia el modelo interno. No describe funcionalidad ya presente: `scripts/data_pipeline/main.py:1-15` es todavía un scaffold y no contiene cliente, parser ni persistencia FHIR. CRA sí incluye una pantalla de diagnóstico exclusiva de builds debug que lee `CapabilityStatement` y un `Bundle` sintético de HAPI directamente; no importa los recursos, no los asocia a pacientes internos y está fuera de este flujo.
 
 El flujo acepta los recursos de dominio `Organization`, `Patient`, `Encounter`, `Location`, `Condition`, `Observation`, `AllergyIntolerance` y `MedicationRequest`; usa `CapabilityStatement`, `Bundle` y `OperationOutcome` como infraestructura. La lista es cerrada para la demo. Un tipo distinto se cuenta como no soportado y no se proyecta.
 

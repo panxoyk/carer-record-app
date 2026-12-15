@@ -52,9 +52,9 @@ void main() {
   );
 
   const writingManifest = LlmModelManifest(
-    id: 'qwen3',
+    id: 'qwen3-1.7b-instruct-q4_k_m',
     runtime: 'llamadart',
-    runtimeVersion: '0.11.1',
+    runtimeVersion: '0.28.0',
     language: 'es',
     license: 'Apache-2.0',
     sourceUrl: 'https://example.test/llm',
@@ -63,7 +63,61 @@ void main() {
     sha256: 'bb',
     bytes: 500,
     parameters: {},
+    displayName: 'Qwen3 1.7B · Q4_K_M',
+    quantization: 'Q4_K_M',
+    purpose: 'Modelo base de ayuda de redacción.',
   );
+  const writingCatalog = [
+    writingManifest,
+    LlmModelManifest(
+      id: 'nanbeige4.3-3b-q4_k_m',
+      runtime: 'llamadart',
+      runtimeVersion: '0.28.0',
+      language: 'zh,en',
+      license: 'Apache-2.0',
+      sourceUrl: 'https://example.test/nanbeige',
+      file: 'nanbeige.gguf',
+      fileName: 'nanbeige.gguf',
+      sha256: 'cc',
+      bytes: 700,
+      parameters: {},
+      displayName: 'Nanbeige 4.3 3B · Q4_K_M',
+      quantization: 'Q4_K_M',
+      purpose: 'Alternativa de 3B.',
+    ),
+    LlmModelManifest(
+      id: 'lfm3-1.7b-bf16',
+      runtime: 'llamadart',
+      runtimeVersion: '0.28.0',
+      language: 'es',
+      license: 'LFM Open License v1.0',
+      sourceUrl: 'https://example.test/lfm3',
+      file: 'lfm3.gguf',
+      fileName: 'lfm3.gguf',
+      sha256: 'dd',
+      bytes: 900,
+      parameters: {},
+      displayName: 'Liquid LFM3 1.7B · BF16 completo',
+      quantization: 'BF16',
+      purpose: 'Pesos completos.',
+    ),
+    LlmModelManifest(
+      id: 'llama-3.2-3b-instruct-q4_1',
+      runtime: 'llamadart',
+      runtimeVersion: '0.28.0',
+      language: 'en',
+      license: 'Llama 3.2 Community License',
+      sourceUrl: 'https://example.test/llama32',
+      file: 'llama.gguf',
+      fileName: 'llama.gguf',
+      sha256: 'ee',
+      bytes: 800,
+      parameters: {},
+      displayName: 'Llama 3.2 3B Instruct · Q4_1',
+      quantization: 'Q4_1',
+      purpose: 'Variante Q4 de mayor tamaño.',
+    ),
+  ];
 
   late Directory root;
 
@@ -117,6 +171,8 @@ void main() {
         ),
         asrModelManifestProvider.overrideWith((ref) async => speechManifest),
         llmModelManifestProvider.overrideWith((ref) async => writingManifest),
+        llmModelCatalogProvider.overrideWith((ref) async => writingCatalog),
+        activeLlmModelProvider.overrideWith(FixedActiveLlmModelNotifier.new),
         asrModelDirectoryProvider.overrideWith(
           (ref) async => Directory('${root.path}/asr'),
         ),
@@ -135,19 +191,23 @@ void main() {
     return container;
   }
 
-  toastTestWidgets('offers both models with their licence and size', (
+  toastTestWidgets('offers the speech model and all four writing choices', (
     tester,
   ) async {
+    useTallSurface(tester);
     await tester.pumpWidget(
       mount(containerWith(FakeCapabilityRepository()), tester),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Dictado de hitos'), findsOneWidget);
-    expect(find.text('Mejora de redacción'), findsOneWidget);
+    expect(find.text('Qwen3 1.7B · Q4_K_M'), findsOneWidget);
+    expect(find.text('Nanbeige 4.3 3B · Q4_K_M'), findsOneWidget);
+    expect(find.text('Liquid LFM3 1.7B · BF16 completo'), findsOneWidget);
+    expect(find.text('Llama 3.2 3B Instruct · Q4_1'), findsOneWidget);
     expect(find.textContaining('MIT'), findsOneWidget);
-    expect(find.textContaining('Apache-2.0'), findsOneWidget);
-    expect(find.textContaining('Pendiente'), findsNWidgets(2));
+    expect(find.textContaining('Apache-2.0'), findsNWidgets(2));
+    expect(find.textContaining('Pendiente'), findsNWidgets(5));
   });
 
   toastTestWidgets('startup inventory failure offers retry and skip', (
@@ -354,7 +414,7 @@ void main() {
       gate.complete();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Preparando dictado…'), findsWidgets);
+      expect(find.text('Descargando modelos…'), findsWidgets);
       expect(find.textContaining('Calculando tiempo restante…'), findsNothing);
       expect(find.textContaining('100 %'), findsNothing);
     },
@@ -414,7 +474,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Dictado y redacción'), findsOneWidget);
-    expect(find.text('Comprobar descarga'), findsNWidgets(2));
+    expect(find.text('Comprobar descarga'), findsNWidgets(5));
     expect(find.text('Comprobar de nuevo'), findsNothing);
 
     await tester.tap(find.text('Limpiar').first);
@@ -511,7 +571,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Dictado y redacción'), findsOneWidget);
     expect(find.text('Dictado de hitos'), findsOneWidget);
-    expect(find.text('Mejora de redacción'), findsOneWidget);
+    expect(find.text('Qwen3 1.7B · Q4_K_M'), findsOneWidget);
   });
 
   toastTestWidgets('management reports a completed install once', (
@@ -559,7 +619,7 @@ void main() {
         : LocalCapability.textAssistance;
     final title = model == LocalModel.speech
         ? 'Dictado de hitos'
-        : 'Mejora de redacción';
+        : _testTitle(model);
 
     toastTestWidgets('manager hides download while checking $title', (
       tester,
@@ -608,7 +668,7 @@ void main() {
         isEmpty,
       );
       final otherTitle = model == LocalModel.speech
-          ? 'Mejora de redacción'
+          ? _testTitle(LocalModel.qwen)
           : 'Dictado de hitos';
       final otherCard = find.ancestor(
         of: find.text(otherTitle),
@@ -846,21 +906,39 @@ void main() {
     },
   );
 
-  toastTestWidgets('onboarding downloads models only from the global action', (
+  toastTestWidgets('an alternative can be downloaded and activated alone', (
     tester,
   ) async {
     useTallSurface(tester);
     final repository = FakeCapabilityRepository();
-    await tester.pumpWidget(mount(containerWith(repository), tester));
+    final container = containerWith(repository);
+    await tester.pumpWidget(mount(container, tester));
     await tester.pumpAndSettle();
 
-    expect(find.text('Descargar'), findsNothing);
-    expect(find.text('Descargar 0 MB'), findsOneWidget);
-    await tester.tap(find.text('Descargar 0 MB'));
+    expect(find.text('Descargar y usar'), findsNWidgets(3));
+    await tester.tap(find.text('Descargar y usar').first);
     await tester.pumpAndSettle();
 
-    expect(repository.installed, LocalCapability.values);
-    expect(repository.ready, LocalCapability.values.toSet());
+    expect(repository.installed, [LocalCapability.textAssistance]);
+    expect(repository.installedModelIds, ['nanbeige4.3-3b-q4_k_m']);
+    expect(
+      container.read(activeLlmModelProvider).value,
+      'nanbeige4.3-3b-q4_k_m',
+    );
+    expect(
+      container
+          .read(modelSetupControllerProvider)
+          .singleWhere((task) => task.model == LocalModel.nanbeige)
+          .status,
+      ModelStatus.ready,
+    );
+    expect(
+      container
+          .read(modelSetupControllerProvider)
+          .singleWhere((task) => task.model == LocalModel.lfm3)
+          .status,
+      ModelStatus.missing,
+    );
   });
 }
 
@@ -872,6 +950,7 @@ class FakeCapabilityRepository implements LocalCapabilityRepository {
   onInstall;
   final Future<bool> Function(LocalCapability capability)? onVerify;
   final List<LocalCapability> installed = [];
+  final List<String?> installedModelIds = [];
   final List<LocalCapability> cleaned = [];
   final Set<LocalCapability> ready = {};
   Object? queryError;
@@ -881,19 +960,38 @@ class FakeCapabilityRepository implements LocalCapabilityRepository {
   Future<List<LocalCapabilitySnapshot>> query() async {
     if (queryError case final error?) throw error;
     return [
-      for (final capability in LocalCapability.values)
-        LocalCapabilitySnapshot(
-          capability: capability,
-          status: ready.contains(capability)
-              ? LocalCapabilityStatus.ready
-              : LocalCapabilityStatus.missing,
+      LocalCapabilitySnapshot(
+        capability: LocalCapability.transcription,
+        model: const LocalModelIdentity(
+          id: 'test-asr',
+          version: 'test',
+          runtime: 'test',
         ),
+        status: ready.contains(LocalCapability.transcription)
+            ? LocalCapabilityStatus.ready
+            : LocalCapabilityStatus.missing,
+      ),
+      LocalCapabilitySnapshot(
+        capability: LocalCapability.textAssistance,
+        model: const LocalModelIdentity(
+          id: defaultLlmModelId,
+          version: 'test',
+          runtime: 'test',
+        ),
+        status: ready.contains(LocalCapability.textAssistance)
+            ? LocalCapabilityStatus.ready
+            : LocalCapabilityStatus.missing,
+      ),
     ];
   }
 
   @override
-  Stream<LocalModelProgress> install(LocalCapability capability) {
+  Stream<LocalModelProgress> install(
+    LocalCapability capability, {
+    String? modelId,
+  }) {
     installed.add(capability);
+    installedModelIds.add(modelId);
     return _install(capability);
   }
 
@@ -913,13 +1011,31 @@ class FakeCapabilityRepository implements LocalCapabilityRepository {
   }
 
   @override
-  Future<bool> verify(LocalCapability capability) async =>
+  Future<bool> verify(LocalCapability capability, {String? modelId}) async =>
       onVerify?.call(capability) ?? ready.contains(capability);
 
   @override
-  Future<void> clean(LocalCapability capability) async {
+  Future<void> clean(LocalCapability capability, {String? modelId}) async {
     cleaned.add(capability);
     if (cleanError case final error?) throw error;
     ready.remove(capability);
   }
 }
+
+class FixedActiveLlmModelNotifier extends ActiveLlmModelNotifier {
+  @override
+  Future<String> build() async => defaultLlmModelId;
+
+  @override
+  Future<void> select(String modelId) async {
+    state = AsyncData(modelId);
+  }
+}
+
+String _testTitle(LocalModel model) => switch (model) {
+  LocalModel.speech => 'Dictado de hitos',
+  LocalModel.qwen => 'Qwen3 1.7B · Q4_K_M',
+  LocalModel.nanbeige => 'Nanbeige 4.3 3B · Q4_K_M',
+  LocalModel.lfm3 => 'Liquid LFM3 1.7B · BF16 completo',
+  LocalModel.llama32 => 'Llama 3.2 3B Instruct · Q4_1',
+};

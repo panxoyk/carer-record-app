@@ -68,3 +68,7 @@ scripts/fhir-sync/fhir-sync.sql
 scripts/fhir-sync/*.local.sql
 docker/hapi-fhir/gateway.env.local
 docker/hapi-fhir/exports/
+
+# Research inputs (keep the maintained project context versioned)
+/CONTEXTO/*
+!/CONTEXTO/CONTEXT.MD

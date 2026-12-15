@@ -50,6 +50,15 @@ class ModelSetupCard extends StatelessWidget {
               color: ClinicalColors.secondary,
             ),
           ),
+          if (task.isActive) ...[
+            const SizedBox(height: ClinicalSpacing.compact),
+            Text(
+              'Activo para la ayuda de redacción',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: ClinicalColors.mintText,
+              ),
+            ),
+          ],
           const SizedBox(height: ClinicalSpacing.item),
           Text(
             '${task.version} · ${task.sizeLabel} · ${task.license}',
@@ -113,7 +122,7 @@ class ModelSetupFooter extends StatelessWidget {
   final bool failed;
   @override
   Widget build(BuildContext context) {
-    final mb = pendingBytes / (1024 * 1024);
+    final mb = pendingBytes / 1000000;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -121,13 +130,15 @@ class ModelSetupFooter extends StatelessWidget {
           FilledButton(
             onPressed: onStart,
             child: Text(
-              'Descargar ${mb >= 1000 ? '${(mb / 1000).toStringAsFixed(2)} GB' : '${mb.toStringAsFixed(0)} MB'}',
+              'Descargar ${mb >= 1000 ? '${(pendingBytes / 1000000000).toStringAsFixed(2)} GB' : '${mb.toStringAsFixed(0)} MB'}',
             ),
           ),
         if (busy)
           FilledButton(
             onPressed: null,
-            child: Text(failed ? 'Operación en curso…' : 'Preparando dictado…'),
+            child: Text(
+              failed ? 'Operación en curso…' : 'Descargando modelos…',
+            ),
           ),
         if (continueAction != null) ...[
           const SizedBox(height: ClinicalSpacing.compact),
@@ -163,6 +174,9 @@ class ModelManagementCardActions extends StatelessWidget {
     required this.busy,
     required this.canClean,
     required this.canInstall,
+    this.onActivate,
+    this.canActivate = false,
+    this.isActive = false,
     super.key,
   });
   final VoidCallback onVerify;
@@ -171,6 +185,9 @@ class ModelManagementCardActions extends StatelessWidget {
   final bool busy;
   final bool canClean;
   final bool canInstall;
+  final VoidCallback? onActivate;
+  final bool canActivate;
+  final bool isActive;
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: ClinicalSpacing.compact,
@@ -179,6 +196,11 @@ class ModelManagementCardActions extends StatelessWidget {
         FilledButton(
           onPressed: busy ? null : onInstall,
           child: const Text('Descargar'),
+        ),
+      if (canActivate && !isActive)
+        OutlinedButton(
+          onPressed: busy ? null : onActivate,
+          child: const Text('Usar para redacción'),
         ),
       OutlinedButton(
         onPressed: busy ? null : onVerify,
@@ -196,16 +218,18 @@ class ModelSetupDownloadAction extends StatelessWidget {
   const ModelSetupDownloadAction({
     required this.busy,
     required this.onDownload,
+    this.label = 'Descargar',
     super.key,
   });
 
   final bool busy;
   final VoidCallback onDownload;
+  final String label;
 
   @override
   Widget build(BuildContext context) => FilledButton.tonal(
     onPressed: busy ? null : onDownload,
-    child: const Text('Descargar'),
+    child: Text(label),
   );
 }
 

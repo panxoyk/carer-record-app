@@ -235,7 +235,7 @@ LlmModelManifest _withDigest(LlmModelManifest manifest, String digest) {
 String _manifestJson() => jsonEncode(<String, Object?>{
   'id': 'qwen3-1.7b-instruct-q4_k_m',
   'runtime': 'llamadart',
-  'runtime_version': '0.11.1',
+  'runtime_version': '0.28.0',
   'language': 'es',
   'license': 'Apache-2.0',
   'source_url': 'https://example.test',

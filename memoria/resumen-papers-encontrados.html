@@ -1,0 +1,1764 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Revisión extensa de diez artículos descargados sobre LLM locales, despliegue móvil, eficiencia, energía y resumen clínico."
+    />
+    <title>Resumen extenso de papers — Investigación CRA</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #172b3a;
+        --muted: #526776;
+        --paper: #f2f6f7;
+        --card: #fff;
+        --line: #d4dfe4;
+        --accent: #075e68;
+        --soft: #e5f3f1;
+        --warn: #80510a;
+        --warnbg: #fff3d5;
+        --w: 980px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--paper);
+        font:
+          16px/1.72 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      header {
+        padding: 3.3rem 1.2rem 2.6rem;
+        color: white;
+        background: linear-gradient(135deg, #123549, #075e68);
+      }
+      .hero,
+      main,
+      footer {
+        width: min(var(--w), calc(100% - 2rem));
+        margin: auto;
+      }
+      .eyebrow {
+        color: #b9e5df;
+        font-size: 0.78rem;
+        font-weight: 750;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      h1 {
+        max-width: 850px;
+        margin: 0.5rem 0 1rem;
+        font-size: clamp(2rem, 5vw, 3.3rem);
+        line-height: 1.12;
+      }
+      header p {
+        max-width: 800px;
+        margin: 0;
+        color: #e5f1f3;
+        font-size: 1.06rem;
+      }
+      main {
+        padding: 1.2rem 0 4rem;
+      }
+      nav,
+      .notice,
+      article,
+      .synthesis,
+      .method {
+        margin: 1rem 0;
+        padding: 1.25rem 1.45rem;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--card);
+        box-shadow: 0 3px 14px #183a4a0b;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem 1rem;
+      }
+      nav a,
+      a {
+        color: var(--accent);
+        text-underline-offset: 0.15em;
+      }
+      nav a {
+        font-weight: 650;
+      }
+      .notice {
+        border-color: #ead49d;
+        background: var(--warnbg);
+      }
+      .notice strong {
+        color: var(--warn);
+      }
+      h2 {
+        margin: 2.6rem 0 0.8rem;
+        font-size: 1.8rem;
+        line-height: 1.25;
+      }
+      h3 {
+        margin: 1.2rem 0 0.35rem;
+        font-size: 1.2rem;
+        line-height: 1.35;
+      }
+      p {
+        margin: 0.65rem 0;
+      }
+      li {
+        margin: 0.35rem 0;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      .tag {
+        display: inline-block;
+        margin: 0.1rem 0.25rem 0.1rem 0;
+        padding: 0.1rem 0.55rem;
+        border-radius: 99px;
+        color: var(--accent);
+        background: var(--soft);
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+      .callout {
+        padding: 0.9rem 1rem;
+        border-left: 4px solid var(--accent);
+        background: #f0f8f7;
+      }
+      .paper {
+        scroll-margin-top: 1rem;
+      }
+      .takeaway {
+        margin-top: 1rem;
+        padding: 0.85rem 1rem;
+        border-radius: 9px;
+        background: #f4f7f8;
+      }
+      footer {
+        padding-bottom: 2rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      @media (max-width: 600px) {
+        body {
+          font-size: 15px;
+        }
+        header {
+          padding-top: 2.3rem;
+        }
+        nav,
+        article,
+        .notice,
+        .synthesis,
+        .method {
+          padding: 1rem;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+          font-size: 10.5pt;
+        }
+        header {
+          padding: 1rem 0;
+          color: var(--ink);
+          background: white;
+          border-bottom: 2px solid var(--accent);
+        }
+        header p,
+        .eyebrow {
+          color: var(--muted);
+        }
+        .hero,
+        main,
+        footer {
+          width: 100%;
+        }
+        nav {
+          display: none;
+        }
+        nav,
+        article,
+        .notice,
+        .synthesis,
+        .method {
+          box-shadow: none;
+          break-inside: avoid;
+        }
+        a {
+          color: inherit;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="hero">
+        <div class="eyebrow">
+          Investigación individual · Carer Record App · corte 11-12-2026
+        </div>
+        <h1>Resumen extenso de los papers descargados</h1>
+        <p>
+          Lectura de los diez artículos localizados en
+          <code>E:\cra-tmp\opencode\cra-ieee-papers</code>. El foco está en qué
+          pregunta aborda cada trabajo, cómo lo estudia, qué resultados reporta,
+          qué limitaciones importan y cómo puede informar —sin confundirse con
+          evidencia propia— la evaluación de modelos locales en CRA.
+        </p>
+      </div>
+    </header>
+    <main>
+      <section class="notice">
+        <strong>Alcance de esta revisión:</strong> se inspeccionaron los textos
+        extraídos disponibles de los diez PDF y se contrastaron sus metadatos
+        visibles, resúmenes, diseños y resultados reportados. Las cifras que
+        siguen son afirmaciones de los artículos, no replicaciones
+        independientes. En particular, cinco trabajos estudian principalmente el
+        runtime/sistema y no comparan “qué modelo es mejor” en una tarea clínica
+        CRA. El artículo de GoT-HCS requiere una lectura crítica adicional y la
+        verificación de su publicación/corpus antes de usar sus resultados como
+        evidencia sólida.
+      </section>
+      <nav aria-label="Índice">
+        <a href="#mapa">Mapa de lectura</a><a href="#p1">1 · MEI survey</a
+        ><a href="#p2">2 · m²LLM</a><a href="#p3">3 · YODA</a
+        ><a href="#p4">4 · H2O</a><a href="#p5">5 · CALSI</a
+        ><a href="#p6">6 · SecureLLaMa</a
+        ><a href="#p7">7 · Deployment-aware survey</a
+        ><a href="#p8">8 · GoT-HCS</a><a href="#p9">9 · MedESM</a
+        ><a href="#p10">10 · SLM-HAR</a
+        ><a href="#sintesis">Síntesis transversal</a
+        ><a href="#aplicacion">Aplicación a CRA</a>
+      </nav>
+
+      <section id="mapa">
+        <h2>Mapa de lectura</h2>
+        <article>
+          <p>
+            La carpeta reúne dos surveys de despliegue/compresión, cinco
+            trabajos de optimización de inferencia en dispositivo, dos trabajos
+            sobre tareas clínicas o documentación y un estudio de evaluación de
+            un SLM móvil en actividad humana. El conjunto es valioso para
+            fundamentar metodología y restricciones técnicas, pero no constituye
+            aún una revisión sistemática ni una comparación homogénea de
+            modelos.
+          </p>
+          <ul>
+            <li>
+              <strong>Medición directa en hardware móvil:</strong> m²LLM, YODA,
+              H2O, CALSI y SLM-HAR.
+            </li>
+            <li>
+              <strong>Panorama y taxonomías:</strong> Mobile Edge Intelligence
+              for LLMs y Deployment-Aware Compression.
+            </li>
+            <li>
+              <strong>Seguridad de modelos/runtime:</strong> SecureLLaMa, cuyo
+              objetivo central es proteger los pesos del modelo frente a
+              extracción; no equivale a demostrar privacidad de prompts.
+            </li>
+            <li>
+              <strong>Documentación clínica:</strong> GoT-HCS (resumen de curso
+              hospitalario) y MedESM (resumen estructurado de notas).
+            </li>
+          </ul>
+          <p class="meta">
+            Las referencias completas se registran en
+            <code>memoria/references.bib</code>; la procedencia, trazabilidad y
+            estado de indexación están en
+            <code>memoria/AUDITORIA-BIBLIOGRAFICA.md</code>. El inventario de
+            los PDF revisados, con sus claves y checksums, está en
+            <code>memoria/REGISTRO-PAPERS-IEEE.md</code>. Verificar la fuente
+            editorial antes de reutilizar una cifra o metadato.
+          </p>
+        </article>
+      </section>
+
+      <section id="p1" class="paper">
+        <h2>
+          1. Mobile Edge Intelligence for Large Language Models: A Contemporary
+          Survey
+        </h2>
+        <article>
+          <p class="meta">
+            Guanqiao Qu, Qiyuan Chen, Wei Wei, Zheng Lin, Xianhao Chen y Kaibin
+            Huang. <i>IEEE Communications Surveys &amp; Tutorials</i>, vol. 27,
+            n.º 6, 2025. DOI:
+            <a href="https://doi.org/10.1109/COMST.2025.3527641"
+              >10.1109/COMST.2025.3527641</a
+            >.
+          </p>
+          <span class="tag">survey</span><span class="tag">edge computing</span
+          ><span class="tag">arquitectura</span
+          ><span class="tag">contexto sanitario</span>
+          <h3>Pregunta y aporte</h3>
+          <p>
+            El artículo organiza el campo de Mobile Edge Intelligence (MEI)
+            aplicado a LLM. Su argumento es que el dispositivo local ofrece
+            privacidad y baja latencia, pero está limitado por memoria, cómputo
+            y energía; la nube ofrece capacidad, pero implica comunicaciones,
+            coste y exposición de datos. MEI —servidores cercanos en la red
+            móvil— se presenta como punto intermedio. El survey sistematiza
+            aplicaciones, fundamentos, técnicas eficientes y una arquitectura
+            para caché/distribución, entrenamiento e inferencia de LLM en el
+            borde de red.
+          </p>
+          <h3>Contenido útil</h3>
+          <p>
+            La sección de aplicaciones incluye salud móvil y subraya tres
+            requisitos: latencia, ancho de banda y privacidad. Después organiza
+            técnicas de eficiencia en almacenamiento, computación y
+            comunicación; discute cacheo y distribución de modelos,
+            entrenamiento/afinación distribuida, split inference y colaboración
+            entre dispositivo, edge y cloud. Su marco es deliberadamente más
+            amplio que ejecutar un GGUF enteramente en un teléfono: “edge” puede
+            significar infraestructura de red cercana, no el propio móvil.
+          </p>
+          <h3>Desarrollo del argumento del survey</h3>
+          <p>
+            El artículo empieza separando tres paradigmas que a veces se agrupan
+            bajo “edge AI”: inferencia en el dispositivo del usuario, inferencia
+            en un servidor de acceso cercano y ejecución cloud centralizada. La
+            ubicación cambia quién conserva los parámetros y los datos, qué
+            capacidad de cómputo está disponible y cuánto tráfico debe cruzar la
+            red. En salud móvil, robots, asistentes y vehículos conectados, el
+            survey usa latencia, ancho de banda y sensibilidad de datos como
+            razones para acercar la inferencia a la fuente, pero no sostiene que
+            una única colocación resuelva simultáneamente los tres requisitos en
+            todos los escenarios.
+          </p>
+          <p>
+            Su taxonomía de técnicas de eficiencia empieza a nivel de modelo
+            —cuantización, pruning, distilación y fine-tuning eficiente— y se
+            extiende a técnicas de decodificación, como speculative decoding,
+            early exit y reducción/gestión de KV cache. Luego conecta estas
+            técnicas con elementos del sistema de red: entregar modelos o
+            bloques de parámetros, compartir pesos entre variantes afinadas y
+            decidir qué parte se ejecuta en dispositivo, edge o cloud. El punto
+            arquitectónico importante es que una mejora de cómputo no
+            necesariamente resuelve el coste de transmitir parámetros, estados
+            intermedios o datos de entrenamiento.
+          </p>
+          <p>
+            En caché y distribución, los autores describen que los modelos
+            pueden compartir parámetros base y diferir en adaptadores, por lo
+            que distribuir o almacenar únicamente los bloques necesarios puede
+            reducir almacenamiento y tiempo de entrega frente a copiar cada
+            modelo completo. En entrenamiento, reseñan paralelismo, fine-tuning
+            eficiente, aprendizaje federado y split learning, cada uno con
+            tensiones entre privacidad, comunicación, memoria de activaciones y
+            heterogeneidad. En inferencia, comparan ejecución en servidor de
+            borde, ejecución en dispositivo y división de capas; el beneficio de
+            split inference depende de costes de comunicación, tamaño de
+            activaciones, recursos y latencia de red, y no implica ausencia de
+            egreso.
+          </p>
+          <p>
+            La agenda futura del survey incluye redes/infraestructura AI-native,
+            técnicas de edge “verdes”, seguridad, coordinación de caché,
+            entrenamiento adaptativo a datos y movilidad de usuarios. Gran parte
+            de esta agenda se refiere a redes 6G y coordinación multiusuario, no
+            a la experiencia de inferencia offline de una app. Para CRA, su
+            mayor valor está en delimitar conceptos y evitar usar “edge” como
+            sinónimo impreciso de “on-device”.
+          </p>
+          <h3>Hallazgo conceptual para CRA</h3>
+          <p>
+            Sirve para justificar que el procesamiento local es una opción
+            arquitectónica pertinente ante información sensible y conectividad
+            variable. También obliga a precisar la frontera del experimento: si
+            la investigación exige que todo el texto permanezca en el
+            dispositivo, no se deben presentar métodos de offloading o MEI como
+            equivalentes a inferencia estrictamente local. El paper describe
+            motivaciones y escenarios; no valida el sistema CRA ni demuestra que
+            un modelo concreto sea apropiado para notas clínicas.
+          </p>
+          <h3>Limitaciones para la investigación</h3>
+          <p>
+            Es un survey de sistemas de red y despliegue, no un benchmark
+            controlado de calidad de redacción clínica en móviles. Las cifras y
+            ejemplos de aplicaciones resumidos provienen de estudios diferentes,
+            con dispositivos, modelos y condiciones heterogéneas. No se deben
+            comparar directamente como si fueran una única matriz experimental.
+            Además, sus beneficios de privacidad son motivación arquitectónica:
+            ejecutar cerca del usuario reduce ciertos flujos, pero no es por sí
+            solo una prueba formal de confidencialidad.
+          </p>
+          <p>
+            <strong>Cómo leer sus afirmaciones:</strong> el artículo mezcla
+            resultados de investigación, requisitos de estándares y ejemplos
+            industriales para motivar escenarios. Los umbrales de latencia o
+            tasas de transferencia que cita pertenecen a aplicaciones diferentes
+            —por ejemplo, telemedicina, robótica o visión vehicular— y no
+            constituyen un SLA pertinente para la edición opcional de una nota.
+            Tampoco ejecuta una evaluación primaria, no fija una población de
+            usuarios ni mide calidad clínica; para cualquier cifra usada en la
+            memoria conviene volver a la fuente primaria citada por el survey y
+            comprobar fecha, contexto y unidad.
+          </p>
+          <div class="takeaway">
+            <strong>Uso recomendado:</strong> marco de arquitectura, taxonomía
+            de edge/on-device y motivación de privacidad/latencia; no usar como
+            fuente primaria de resultados de rendimiento para el iPhone/iPad del
+            proyecto.
+          </div>
+        </article>
+      </section>
+
+      <section id="p2" class="paper">
+        <h2>
+          2. m²LLM: A Multi-Dimensional Optimization Framework for LLM Inference
+          on Mobile Devices
+        </h2>
+        <article>
+          <p class="meta">
+            Kaiyuan Liu, Xiaobo Zhou y Li Li.
+            <i>IEEE Transactions on Parallel and Distributed Systems</i>, vol.
+            36, n.º 10, 2025. DOI:
+            <a href="https://doi.org/10.1109/TPDS.2025.3587445"
+              >10.1109/TPDS.2025.3587445</a
+            >.
+          </p>
+          <span class="tag">smartphone</span><span class="tag">latencia</span
+          ><span class="tag">energía</span><span class="tag">memoria</span>
+          <h3>Problema</h3>
+          <p>
+            El trabajo plantea que reducir el tamaño del modelo por sí solo no
+            resuelve conjuntamente memoria, TTFT, latencia de decodificación y
+            energía. En móvil, los prompts variables pueden hacer que el prefill
+            exceda el presupuesto temporal, mientras el acceso a almacenamiento
+            y la programación del procesador cambian el resultado. El estudio
+            distingue prefill (procesar el prompt) y decode (generar tokens uno
+            por uno), y usa TTFT, TPOT y tiempo total como medidas de
+            experiencia temporal.
+          </p>
+          <h3>Diseño de m²LLM</h3>
+          <p>
+            El framework coordina cuatro piezas: (1) personalización del modelo
+            según el hardware y memoria extendida; (2) un pipeline elástico por
+            chunks para solapar I/O y cómputo; (3) compresión de prompt guiada
+            por latencia, que intenta conservar párrafos semánticamente
+            importantes cuando el prefill amenaza el límite; y (4) planificación
+            de recursos por capa para ahorrar energía respetando un presupuesto
+            de velocidad. La personalización es offline y la coordinación se
+            aplica durante inferencia.
+          </p>
+          <h3>Evaluación y cifras reportadas</h3>
+          <p>
+            Los autores implementan y evalúan en un Realme GT5 Pro con
+            Snapdragon 8 Gen 3 y 16 GB RAM, con modelos y conjuntos de datos de
+            texto largo, comparándolo con seis métodos base. Reportan
+            aceleración de TTFT de hasta 13.5×, ahorro energético de hasta 24.3×
+            y pérdida de desempeño del modelo de aproximadamente 2% en la
+            configuración destacada; el abstract resume rangos de 2.99–13.5× en
+            TTFT, 2.28–24.3× en energía y pérdidas de 2–7%. Son máximos/rangos
+            reportados por el paper, no una garantía para otros teléfonos o
+            tareas.
+          </p>
+          <h3>Interpretación crítica</h3>
+          <p>
+            El aporte es principalmente de runtime y co-optimización, no un
+            método simple para escoger entre modelos comerciales. La compresión
+            de prompt puede ser relevante para un futuro resumen de periodo,
+            pero introduce una variable que altera la entrada y podría omitir
+            contenido importante; en una tarea clínica eso requeriría evaluación
+            de fidelidad y cobertura por separado, no solo velocidad. El
+            mecanismo que amplía memoria mediante I/O depende del hardware y del
+            almacenamiento; su transferencia a iOS/llamadart no está establecida
+            por este estudio. Los resultados se obtienen en Android/Qualcomm y
+            datasets generales de texto largo, no con documentación clínica
+            sintética en español ni con el runtime del proyecto.
+          </p>
+          <h3>Configuración experimental y desglose de componentes</h3>
+          <p>
+            La implementación combina cerca de 5 mil líneas Python y 1 mil
+            líneas C/C++; emplea Ubuntu 22.04 dentro de Termux/Chroot,
+            PyTorch/Transformers para personalización y compresión, y código
+            nativo para pipeline/scheduler. El dispositivo evaluado es un Realme
+            GT5 Pro (Snapdragon 8 Gen 3, 16 GB) y la energía se mide con Monsoon
+            Power Monitor. Las referencias incluyen MLC-LLM, MNN, llama.cpp,
+            AWQ, LLMPruner y un despliegue sin optimizar. Para asegurar que no
+            se comparen tamaños de salida distintos, los autores usan longitudes
+            fijadas en varios experimentos y repiten cada prueba al menos tres
+            veces, promediando.
+          </p>
+          <p>
+            La evaluación de capacidad general usa HellaSwag, ARC
+            Easy/Challenge, BoolQ, PIQA, Winogrande y OpenBookQA con lm_eval. La
+            evaluación de latencia usa prompts agrupados por longitud y trabajos
+            LongBench/NarrativeQA; calidad de la compresión del prompt se
+            contrasta contra la entrada original con BLEU, METEOR, ROUGE y
+            BERTScore. Son medidas indirectas de retención semántica: no miden
+            si una instrucción clínica, negación, dosis o relación temporal
+            importante se conserva. La energía de prefill y decode se mide
+            separadamente para longitudes de generación controladas, lo que
+            permite atribuir beneficios a cada fase.
+          </p>
+          <p>
+            En la ablación C3, para prompts de 512 tokens, comprimir ahorra
+            prefill: el paper informa reducción de 6.23 a 3.01 s para
+            TinyLlama-1.1B y de 16.88 a 4.77 s para Llama2-7B, pero el compresor
+            agrega 1.88 y 2.37 s respectivamente. Al sumar ese coste, el ahorro
+            neto de latencia total es 13.0% y 35.4% en esos casos. En C4, la
+            planificación de recursos aumenta el tiempo de decodificación
+            25.4–32.4%, mientras reduce energía 50.6% (80.92 a 39.95 J) para
+            TinyLlama y 46.3% (137.21 a 73.62 J) para Llama2-7B; los TPOT
+            informados, 0.87 y 1.54 s, quedan bajo el umbral de 2 s que el
+            artículo usa. Estos resultados ilustran por qué conviene computar el
+            coste total, incluyendo los módulos auxiliares, y no reportar solo
+            el tiempo del motor.
+          </p>
+          <p>
+            El artículo informa que, a 1024 tokens de entrada, la TTFT es hasta
+            13.5 veces menor que llama.cpp; para prompts de 64 tokens, donde no
+            se activa compresión, la diferencia se reduce. El resultado, por
+            tanto, depende precisamente del régimen de entrada largo para el que
+            se diseñó. El modelo de scheduler por refuerzo se entrena offline
+            durante miles de episodios, mientras el dispositivo realiza
+            adaptación; el entrenamiento de ese controlador tampoco forma parte
+            de una comparación ordinaria de modelos.
+          </p>
+          <div class="takeaway">
+            <strong>Uso recomendado:</strong> guía para separar TTFT de decode y
+            registrar energía; referencia de optimización conjunta. No atribuir
+            sus aceleraciones a Qwen ni asumir que el framework pueda portarse
+            directamente a CRA.
+          </div>
+        </article>
+      </section>
+
+      <section id="p3" class="paper">
+        <h2>
+          3. YODA: Engine-Level Design for Energy-Efficient LLM Inference on
+          Mobile Devices
+        </h2>
+        <article>
+          <p class="meta">
+            Zhengxiang Huang, Chaoyue Niu, Zhaode Wang, Chengfei Lyu, Fan Wu y
+            Guihai Chen. <i>IEEE Transactions on Mobile Computing</i>, artículo
+            aceptado; versión de autor descargada. DOI:
+            <a href="https://doi.org/10.1109/TMC.2026.3751036"
+              >10.1109/TMC.2026.3751036</a
+            >.
+          </p>
+          <span class="tag">energía</span><span class="tag">CPU/NPU</span
+          ><span class="tag">runtime</span
+          ><span class="tag">múltiples dispositivos</span>
+          <h3>Problema e intuición</h3>
+          <p>
+            YODA observa que la fase de generación token a token puede dominar
+            el gasto energético: los autores reportan que decode consume 15–24
+            veces más energía que prefill en cuatro workloads, hasta 95% del
+            total en las condiciones medidas. La explicación es que decode suele
+            estar limitado por ancho de banda de memoria: usar más
+            núcleos/cómputo no necesariamente acelera, pero sí puede elevar
+            potencia. Los motores existentes tienden a sobreaprovisionar
+            recursos, mientras varias políticas de sistema no distinguen
+            adecuadamente fases ni operan sin privilegios especiales.
+          </p>
+          <h3>Método</h3>
+          <p>
+            YODA elige adaptativamente menos núcleos pequeños para decode bajo
+            una restricción explícita de ralentización. Un heurístico de
+            potencia ordena configuraciones posibles y poda la búsqueda en vez
+            de probarlas todas; el runtime se integra con MNN en CPU y Qualcomm
+            Genie en NPU. El artículo también analiza complementariedad con DVFS
+            del sistema operativo y describe un módulo de perfilado de energía.
+          </p>
+          <h3>Evaluación y resultados</h3>
+          <p>
+            Se evalúa en siete dispositivos, cinco LLM y cuatro datasets. El
+            abstract informa que YODA-MNN reduce 23% la energía respecto a MNN
+            sin degradación de velocidad; frente a otros motores, reporta
+            ahorros de 26–92% y aceleraciones de 12–363% en las configuraciones
+            comparadas. YODA-Genie reduce 15% la energía de decode sin pérdida
+            de velocidad; CPU utilization baja más de 38%. La versión de autor
+            indica que el artículo fue aceptado y que aún podía cambiar
+            editorialmente al descargarse.
+          </p>
+          <h3>Relevancia y límites</h3>
+          <p>
+            Es una fuente especialmente pertinente para fundamentar por qué
+            energía debe medirse y por qué “tokens por segundo” no basta. Pero
+            YODA modifica el engine y controla selección de cores, mientras el
+            experimento CRA probablemente medirá un runtime existente como
+            llamadart, sin cambiar MNN/Genie. Además, la medición de energía y
+            el control de núcleos pueden depender de APIs/hardware no
+            disponibles en iOS o en el paquete actual. Su resultado explica una
+            oportunidad de optimización del runtime, no predice el consumo de
+            Qwen3 en iPhone.
+          </p>
+          <h3>Diseño de evaluación, paso a paso</h3>
+          <p>
+            La evaluación compara siete teléfonos de varias generaciones y
+            proveedores: Huawei Mate 40 Pro, Honor V30 Pro, Samsung Galaxy A56,
+            Meizu 21, Xiaomi 15 Pro, iPhone 12 e iPhone 15. Los autores usaron
+            baterías nuevas, mantuvieron el PMIC entre 30–65 °C, dejaron que las
+            temperaturas internas subieran y se produjera throttling, separaron
+            pruebas consecutivas por 10 s y mantuvieron la batería sobre 50%. En
+            Android compararon MNN/YODA-MNN con llama.cpp, mllm, MediaPipe y
+            ExecuTorch; en iOS, con MNN y llama.cpp. Cubren Llama 3.2 1B/3B,
+            Qwen2.5 1.5B/3B y Gemma 2 2B; emplean 4-bit para Qwen/Llama y 8-bit
+            para Gemma cuando la combinación runtime-model está soportada.
+          </p>
+          <p>
+            El benchmark controlado barre prompts de 64, 256 y 1024 tokens y
+            salidas de 128, 256 y 512 tokens. El benchmark de tareas utiliza
+            ShareGPT, TruthfulQA, MathQA y RoleBench; por las limitaciones de
+            cómputo y batería, seleccionan diez subconjuntos de veinte registros
+            por corpus y escogen el que más se aproxima a la distribución de
+            longitudes del dataset mediante KL divergence. Miden energía por
+            token, consumo de batería por token, tokens por segundo y
+            utilización CPU; cada caso se repite cinco veces. Para iOS, la
+            energía se reporta en escala relativa de Xcode, por lo que no
+            equivale directamente a joules Android.
+          </p>
+          <p>
+            El parámetro de diseño de YODA limita por defecto la ralentización a
+            8%. La búsqueda heurística evalúa 4–9 configuraciones en 1–2 minutos
+            frente a 20–71 y 10–20 minutos de búsqueda exhaustiva, y encontró el
+            óptimo exhaustivo en todos los pares dispositivo-modelo probados.
+            Esto es evidencia empírica dentro de esos siete dispositivos, no
+            garantía para todos los SoC. YODA suele seleccionar como máximo dos
+            núcleos, reduciendo uso de CPU 50–75%. En la comparación directa con
+            MNN, el ahorro energético varía: 18–42% según dispositivo, salvo
+            Meizu 21 con 10%; dos Huawei presentan slowdown pequeño por
+            diferencias de rendimiento entre sus núcleos big y middle.
+          </p>
+          <p>
+            La temperatura no se neutraliza: los autores permiten throttling y
+            hacen que afecte a engines comparados en condiciones similares. Esa
+            decisión ayuda a representar uso sostenido, aunque dificulta
+            interpretar la contribución exacta del calor frente a la política de
+            selección de cores. Además, el método usa información de
+            frecuencia/afinidad del sistema y backends concretos; la
+            disponibilidad de esos controles no es universal. La conclusión
+            transferible a CRA es metodológica: condiciones térmicas y
+            plataforma deben formar parte del resultado, y el motor puede ser
+            una variable de primer orden.
+          </p>
+          <p>
+            El trabajo se centra en energía de decode y dispositivos Android/SoC
+            compatibles. No estudia calidad clínica, idioma español, seguridad
+            de contenido ni efectos de temperatura a lo largo de sesiones largas
+            como resultado principal, aunque discute throttling y factores
+            prácticos.
+          </p>
+          <div class="takeaway">
+            <strong>Uso recomendado:</strong> justificar medición separada de
+            prefill/decode, energía por token y estabilidad sostenida;
+            contextualizar dependencia del engine y del SoC.
+          </div>
+        </article>
+      </section>
+
+      <section id="p4" class="paper">
+        <h2>
+          4. H2O: Heterogeneity-Aware Hierarchical Orchestration for
+          Memory-Efficient On-Device LLM Inference
+        </h2>
+        <article>
+          <p class="meta">
+            Fei Zeng, Feng Lyu, Hao Wu, Zhanxi Li, Shucheng Li y Fengyuan Xu.
+            <i>IEEE Transactions on Mobile Computing</i>, vol. 25, n.º 4, 2026.
+            DOI:
+            <a href="https://doi.org/10.1109/TMC.2025.3628498"
+              >10.1109/TMC.2025.3628498</a
+            >. Código indicado por autores:
+            <a href="https://github.com/ccfeiker/H2O">ccfeiker/H2O</a>.
+          </p>
+          <span class="tag">memoria</span><span class="tag">I/O</span
+          ><span class="tag">heterogeneidad</span
+          ><span class="tag">modelos grandes</span>
+          <h3>Hallazgos diagnósticos</h3>
+          <p>
+            El artículo reconsidera dónde se consume memoria en la inferencia
+            local. Para contextos móviles típicos, los pesos del modelo dominan
+            frente a KV cache: afirma que esta última representa menos de 15%
+            del pico mientras los pesos superan 80% en sus condiciones. También
+            identifica acceso secuencial por capas que mantiene pesos residentes
+            más tiempo del necesario, sparsity en embeddings, doble
+            contabilización/copia asociada a <code>read</code>/<code>mmap</code>
+            y diseños de partición estáticos que no se adaptan a diferencias
+            entre I/O y cómputo del dispositivo.
+          </p>
+          <h3>Propuesta</h3>
+          <p>
+            H2O combina planificación offline específica del hardware,
+            orquestación jerárquica de pesos y paralelismo I/O-cómputo
+            zero-copy. Mantiene algunas capas residentes para evitar stalls y
+            carga dinámicamente otras en ventanas deslizantes, tratando de
+            solapar almacenamiento y ejecución. La planificación elige cómo
+            particionar capas de acuerdo con memoria, cómputo e I/O; el sistema
+            puede recalcular estrategia si cambia el presupuesto de memoria.
+          </p>
+          <h3>Resultados reportados</h3>
+          <p>
+            Los autores reportan hasta 60% menos memoria pico, evitar fallos OOM
+            para modelos de 7B–13B en equipos con 8 GB RAM y mejoras de latencia
+            de 34–94% bajo presupuestos ajustados; la estrategia puede adaptarse
+            a cambios de memoria durante generación en unos 85 ms. El artículo
+            señala prototipo y evaluación en distintos escenarios móviles, pero
+            estas cifras son máximos bajo configuraciones concretas, no mejoras
+            universales.
+          </p>
+          <h3>Qué aporta y qué no</h3>
+          <p>
+            H2O ayuda a interpretar memoria como propiedad del runtime y del
+            sistema operativo, no solo como tamaño del archivo GGUF. Para una
+            investigación que compare modelos, refuerza la necesidad de medir
+            pico de memoria del proceso con el runtime y dispositivo
+            especificados. Sin embargo, no es una comparación de calidad de
+            tareas: su objetivo es hacer caber modelos y optimizar el compromiso
+            memoria/latencia. Requiere control de carga de pesos y acceso a
+            mecanismos de I/O de bajo nivel, por lo que no puede suponerse
+            integrado en llamadart o disponible idénticamente entre Android e
+            iOS.
+          </p>
+          <h3>Reproducción conceptual de su método</h3>
+          <p>
+            H2O modifica llama.cpp con aproximadamente 1.5 mil líneas de C++ y
+            soporta GGUF. Evalúa ocho modelos entre 0.5B y 13B, arquitecturas
+            Falcon/Qwen/LLaMA y precisión FP32–INT6, con entradas aleatorias; la
+            entrada aleatoria sirve para evaluar memoria/tiempo del sistema,
+            pero no calidad lingüística. Tres categorías de dispositivos cubren
+            SBC, laptops y teléfonos, aunque el artículo presenta análisis de
+            subconjuntos por capacidad (Raspberry Pi excluye varios 7B FP16;
+            conserva un 13B para examinar el límite). Las dos métricas son VmHWM
+            para memoria pico y latencia E2E medida por llama.cpp.
+          </p>
+          <p>
+            Los baselines se construyen sobre el mismo runtime: lectura completa
+            con POSIX <code>read</code>, <code>mmap</code> con gestión de
+            páginas del sistema operativo y un método on-demand con ventana fija
+            que carga capas de manera síncrona. Para evitar que la variabilidad
+            de swap oscurezca la comparación, se desactiva OS swap; los métodos
+            reciben los mismos cores y H2O/on-demand igual cantidad de cores de
+            carga. La curva Pareto de H2O representa varias decisiones de
+            presupuesto memoria-latencia, mientras las alternativas puntúan como
+            puntos fijos: por ello “mejora” depende del punto de presupuesto
+            seleccionado y no de un único modo operacional.
+          </p>
+          <p>
+            En cifras detalladas, H2O reduce pico hasta 51% frente a mmap y 60%
+            frente a read. Bajo memoria restringida, supera on-demand en
+            latencia entre 34–94% al ocultar carga de pesos mediante prefetch
+            concurrente; en una prueba específica de llama2-7b-chat-q8, iguala
+            la latencia de mmap usando 34% menos memoria, mientras read termina
+            por OOM. La planificación offline en Raspberry Pi 5 tarda cerca de
+            991 ms de profiling y 65–95 ms de planificación. Si cambia el
+            presupuesto durante generación, el paper mide alrededor de 85 ms de
+            reconfiguración y 15 MB adicionales. En una ablación, planificación
+            aporta 22.7% y prefetch 17.5% de reducción de latencia promedio;
+            carga demand-driven de embeddings reduce memoria pico 10–18% en tres
+            configuraciones sin variar casi la latencia.
+          </p>
+          <p>
+            Un límite importante que reconocen es que el mecanismo se apoya en
+            mapeo de memoria, page cache, almacenamiento y políticas Linux.
+            Incluso con RAM disponible, acercarse demasiado al límite físico
+            puede empeorar la latencia por reclamación de page cache;
+            recomiendan dejar presupuesto por debajo de memoria física
+            disponible. Por tanto, no basta con reportar memoria del modelo en
+            disco o RSS aislado: interesa qué métrica mide memoria residente,
+            qué incluye page cache y si el proceso o sistema fue reiniciado
+            entre corridas.
+          </p>
+          <div class="takeaway">
+            <strong>Uso recomendado:</strong> marco conceptual de memoria pico,
+            pesos vs KV cache, presión del sistema operativo y dependencia del
+            hardware; no usar sus mejoras como expectativa del prototipo.
+          </div>
+        </article>
+      </section>
+
+      <section id="p5" class="paper">
+        <h2>
+          5. CALSI: Context-Aware Layer Skipping Inference for On-Device LLM
+          Serving
+        </h2>
+        <article>
+          <p class="meta">
+            Puhan Luo, Mu Yuan, Ningkang Zhang, Ruiguang Zhong, Junyang Zhang,
+            Chengchen Hu y Xiang-Yang Li.
+            <i>IEEE Transactions on Mobile Computing</i>, vol. 25, n.º 10, 2026.
+            DOI:
+            <a href="https://doi.org/10.1109/TMC.2026.3697502"
+              >10.1109/TMC.2026.3697502</a
+            >.
+          </p>
+          <span class="tag">compresión dinámica</span
+          ><span class="tag">latencia</span><span class="tag">calidad</span
+          ><span class="tag">token-level</span>
+          <h3>Pregunta</h3>
+          <p>
+            CALSI parte de que los servicios locales suelen tener batch pequeño
+            (a menudo uno), privilegian latencia y disponen de recursos
+            dinámicos. En ese régimen, pruning de anchura o cuantización puede
+            reducir cómputo teórico sin producir aceleración proporcional. El
+            trabajo estudia si se pueden saltar capas distintas para distintos
+            tokens, usando la importancia contextual del token y el presupuesto
+            temporal de la tarea.
+          </p>
+          <h3>Método</h3>
+          <p>
+            En una etapa offline se perfila la importancia de las capas sobre
+            datos de calibración y se entrena un predictor ligero de compuerta.
+            En inferencia, el sistema asigna capas a computar/saltar según la
+            latencia objetivo. Como saltar una capa puede dejar ausente su KV
+            cache, CALSI retrasa y reconstruye el cómputo de caché para resolver
+            esa inconsistencia. No requiere reentrenar el LLM base según la
+            descripción del artículo.
+          </p>
+          <h3>Resultados reportados</h3>
+          <p>
+            El abstract informa reducción de latencia de hasta 24.1%. La
+            introducción destaca hasta esa reducción sin fine-tuning y pérdidas
+            de precisión reportadas como nulas en el punto comparativo; también
+            reporta mejor PPL que métodos base en determinadas tasas de
+            compresión y generalización a varios modelos/datasets. Los números
+            dependen de dispositivo, modelo, conjunto y tasa de skipping; hay
+            que extraer las tablas completas antes de citar comparaciones
+            precisas.
+          </p>
+          <h3>Relevancia y cautela</h3>
+          <p>
+            Este artículo muestra que las optimizaciones pueden cambiar la
+            salida y que la relación calidad/latencia puede ser adaptativa, lo
+            cual es importante para diseñar una evaluación que no mida velocidad
+            aisladamente. Pero CALSI altera dinámicamente la computación interna
+            del modelo y requiere modificar el motor; no se debe equiparar a
+            comparar modelos cuantizados GGUF con un runtime común. Para CRA,
+            donde la finalidad es borrador revisable y el significado debe
+            conservarse, cualquier skipping exigiría evaluación de fidelidad de
+            hechos, omisiones y variabilidad, no solo PPL o latencia.
+          </p>
+          <h3>Protocolo y resultados en más detalle</h3>
+          <p>
+            CALSI entrena un predictor gating de dos capas densas, con alrededor
+            de 2 millones de parámetros, a partir del análisis de importancia de
+            capas sobre un corpus de calibración. Se compara con LLM-Pruner,
+            FLAP, Wanda-sp, AdaInfer y SkipDecode. La latencia por dispositivo
+            se estudia con Llama2-7B en Jetson AGX Orin y Orin NX; evaluación de
+            calidad incluye Wikitext2 y PTB con secuencia 128 y perplexity
+            (PPL), además de PIQA, ARC Easy/Challenge, HellaSwag, BoolQ,
+            Winogrande y COPA para tareas de opción múltiple. Para estas
+            últimas, modifican la secuencia normal de evaluación para introducir
+            tokens secuencialmente y así aplicar skipping durante el “decode”
+            simulado. Esta adaptación debe tenerse presente al comparar con
+            resultados publicados de harness estándar.
+          </p>
+          <p>
+            El control de calidad usa un umbral por token/layer y un mapa
+            threshold-latency calibrado para satisfacer requisitos temporales
+            distintos; el runtime actualiza ese mapa con estadísticas de carga.
+            El predictor se entrena con pérdida ponderada para penalizar más los
+            falsos positivos —saltar una capa importante— que los falsos
+            negativos —calcular una capa que podría haberse omitido—. Los
+            autores informan que un predictor de unos 2M parámetros alcanza
+            hasta 99% de precisión de predicción de importancia en sus pruebas.
+            Usar el embedding de la primera capa permite precalcular decisiones
+            y evita esperar a cada capa previa, con diferencia menor a 0.3% en
+            precisión frente a alternativas de embedding en la capacidad alta
+            del predictor.
+          </p>
+          <p>
+            Los resultados centrales: hasta 26.3% de skipping medio y hasta
+            24.1% menos latencia sin caída medida de calidad según sus
+            condiciones; con tasa equivalente, mejora PPL por 3.67 y latencia
+            por 11.9% frente al baseline fuerte descrito. En opción múltiple, a
+            compresión de 30% reporta 58.8% de accuracy media y mejora de 1.53
+            puntos frente a pruning estructural de anchura; su ventaja depende
+            de tarea y configuración. La calidad se degrada más en
+            ARC-Challenge/HellaSwag, donde errores token a token pueden
+            acumularse, y los modelos instruction-tuned pueden ser más
+            sensibles. También combina layer skipping con INT8/INT4, reportando
+            reducción media de PPL de 0.9/1.2 frente al baseline cuantizado
+            respectivo.
+          </p>
+          <p>
+            CALSI ilustra un caso en que skipping moderado a veces mejora
+            métricas frente al modelo intacto; eso no demuestra que omitir
+            cómputo preserve todos los hechos en una tarea de documentación. PPL
+            y accuracy de múltiples opciones son proxies generales de
+            lenguaje/razonamiento, no evaluación de fidelidad de notas. La
+            propuesta requiere acceso a capas, KV cache y lógica del motor, y su
+            preparación offline sobre datos de calibración supone trabajo
+            adicional y posible dependencia de distribución.
+          </p>
+          <div class="takeaway">
+            <strong>Uso recomendado:</strong> antecedente de compresión
+            estructural dinámica y trade-off explícito; no es una configuración
+            actualmente implementada en CRA.
+          </div>
+        </article>
+      </section>
+
+      <section id="p6" class="paper">
+        <h2>
+          6. Toward Secure and Efficient On-Device Large Language Models
+          Inference Service (SecureLLaMa)
+        </h2>
+        <article>
+          <p class="meta">
+            Ruoqin Tang, Yongliang Chen, Jinghang Wen, Tao Ni, Wei-Bin Lee,
+            Qingchuan Zhao y Cong Wang.
+            <i>IEEE Transactions on Services Computing</i>, versión de autor
+            aceptada. DOI:
+            <a href="https://doi.org/10.1109/TSC.2026.3747063"
+              >10.1109/TSC.2026.3747063</a
+            >.
+          </p>
+          <span class="tag">seguridad</span><span class="tag">TEE</span
+          ><span class="tag">TrustZone</span
+          ><span class="tag">no mide privacidad clínica</span>
+          <h3>Problema de seguridad</h3>
+          <p>
+            SecureLLaMa protege la propiedad intelectual del modelo frente a un
+            adversario que controla el sistema operativo normal y busca extraer
+            los pesos. Su foco no es impedir que un proveedor cloud vea prompts,
+            sino mantener pesos y claves fuera del alcance del OS comprometido.
+            Los autores asumen confiables el hardware TEE, secure boot y
+            componentes críticos; dejan fuera ataques físicos, side channels,
+            denegación de servicio y confidencialidad/integridad de prompts y
+            respuestas.
+          </p>
+          <h3>Diseño</h3>
+          <p>
+            El prototipo ejecuta la inferencia CPU dentro de Arm
+            TrustZone/OP-TEE. DittoRAM permite reutilizar temporalmente memoria
+            reservada al Secure World cuando está ociosa, mediante interfaz swap
+            mediada, sin cambiar la atribución segura de páginas. Passport une
+            una medición/atestación de la TEE a credenciales TLS para que un
+            servicio de provisión entregue clave de descifrado al estado
+            verificado. También implementa bibliotecas y soporte de runtime
+            requeridos para ejecutar LLM dentro del entorno confiable.
+          </p>
+          <h3>Evaluación</h3>
+          <p>
+            Se implementó en NVIDIA Jetson Orin NX; los workloads incluyen
+            TinyStories de 15M/42M/110M parámetros y Llama 3.2 1B y otros
+            modelos cuantizados de varios miles de millones. El resumen reporta
+            menos de 5% de sobrecarga de throughput de inferencia frente a una
+            ruta CPU comparable y hasta 8.3% de overhead de sistema según
+            workloads, preservando resultados base. El paper afirma seguridad
+            contra adversarios fuertes dentro del modelo de amenaza
+            especificado.
+          </p>
+          <h3>Relación con CRA</h3>
+          <p>
+            Es útil para distinguir dos objetivos que a menudo se mezclan:
+            proteger el modelo desplegado y proteger los datos de
+            entrada/salida. CRA usa modelos descargados al dispositivo; el
+            riesgo de extracción de pesos no es su pregunta principal. El
+            estudio no prueba automáticamente seguridad de una app Flutter,
+            secure storage, purga de borradores ni confidencialidad de notas.
+            Además, la plataforma Jetson con TrustZone/OP-TEE no equivale al
+            modelo de seguridad de iOS ni al stack actual de llamadart.
+          </p>
+          <h3>Alcance concreto del prototipo y costes</h3>
+          <p>
+            SecureLLaMa implementa más que una política de cifrar archivos:
+            mantiene el modelo descifrado dentro de una Trusted Application y
+            combina el suministro remoto de la clave con Passport, un
+            certificado X.509 atado a evidencia de atestación y a la clave
+            pública TLS protegida en la TEE. DittoRAM no cambia dinámicamente
+            qué páginas son seguras. Reserva una región Secure World con
+            capacidad suficiente para la inferencia y, cuando está ociosa, deja
+            que Linux reutilice capacidad mediante swap mediado; antes de una
+            sesión segura revoca mappings y recupera páginas. Así se desplaza la
+            operación costosa a startup y evita page swapping criptográfico en
+            cada token.
+          </p>
+          <p>
+            La evaluación detallada usa Jetson Orin NX con TrustZone/OP-TEE,
+            13.2K líneas de código trusted y normal, CPU-only durante
+            inferencia. Para evaluar efecto de TEE, compara baselines CPU
+            idénticos con modelos TinyStories de 15M, 42M y 110M en FP16, Llama
+            3.2 1B FP16 y modelos mayores cuantizados Q4_K_M: Gemma 4 E2B/E4B,
+            Llama 3.2 3B y Phi-4-mini. El throughput de decode cae 1.7–4.7% en
+            los modelos grandes y 2.7% en Llama 1B; sin embargo, el throughput
+            absoluto de 0.81–1.79 tokens/s es bajo para conversación
+            interactiva. Los autores lo interpretan como factibilidad
+            arquitectónica y overhead relativo, no como rapidez suficiente del
+            servicio.
+          </p>
+          <p>
+            Arrancar Llama 3.2 1B toma 2.8 s en baseline y 4.5 s con
+            SecureLLaMa; el proceso seguro requiere verificación y descifrado.
+            La startup produce ralentización transitoria de 4.2–15.9% en
+            workloads del sistema. Una vez residente, impacto en cargas
+            concurrentes depende del working set: por ejemplo, compilación de
+            kernel Linux se alarga 18.2%, mientras varios benchmarks tienen
+            menos de 1% de degradación. Reclamación de 6 GB toma 316 ms si los
+            contenidos desplazados permanecen en DRAM y 2.148 s si deben ir a
+            swap SSD, evidenciando que el coste pre-inferencia depende del
+            estado de memoria.
+          </p>
+          <p>
+            El modelo de amenaza es deliberadamente fuerte sobre Normal World,
+            pero excluye fallos de TrustZone/OP-TEE, ataques físicos, fault
+            injection, side channels y denial of service. Especialmente
+            importante para CRA: los autores declaran que prompts y respuestas
+            pasan por buffers de Normal World y no tienen
+            confidencialidad/integridad frente a OS comprometido; los
+            aceleradores externos GPU/NPU tampoco se consideran confiables. Este
+            ejemplo muestra por qué “protegido con TEE” tampoco equivale a
+            proteger todo el flujo de información.
+          </p>
+          <div class="takeaway">
+            <strong>Uso recomendado:</strong> threat modeling y delimitación de
+            la afirmación “local = privado”; explicar que las garantías dependen
+            de frontera, adversario y mecanismo, sin trasladar la solución TEE
+            al prototipo.
+          </div>
+        </article>
+      </section>
+
+      <section id="p7" class="paper">
+        <h2>
+          7. Deployment-Aware Compression of Large Language Models for Edge
+          Intelligence: A System-Level Survey
+        </h2>
+        <article>
+          <p class="meta">
+            Elias Dritsas y Maria Trigka.
+            <i>IEEE Transactions on Artificial Intelligence</i>, vol. 7, n.º 7,
+            2026. DOI:
+            <a href="https://doi.org/10.1109/TAI.2026.3656155"
+              >10.1109/TAI.2026.3656155</a
+            >.
+          </p>
+          <span class="tag">survey</span><span class="tag">cuantización</span
+          ><span class="tag">compiladores</span
+          ><span class="tag">benchmarking</span>
+          <h3>Enfoque</h3>
+          <p>
+            El survey propone mirar la compresión de LLM desde el despliegue
+            completo: cuantización, pruning y distilación interactúan con
+            compiler/toolchain, operadores, layout, fusión de kernels, backend y
+            hardware. Por ello, dos copias “del mismo modelo cuantizado” pueden
+            tener latencias, gasto energético y fidelidad diferentes si corren
+            por rutas de compilación distintas. También revisa riesgos de
+            robustez/generalización y posibles efectos de reducción de precisión
+            sobre la salida.
+          </p>
+          <h3>Contribución útil</h3>
+          <p>
+            Su contribución práctica para el diseño experimental es insistir en
+            identificar versiones y configuración end-to-end: formato y
+            cuantización, runtime y backend, herramientas de compilación,
+            arquitectura del dispositivo y condiciones de ejecución. Señala
+            brechas de benchmarks: evaluar robustez además de puntuación media,
+            registrar fidelidad numérica, considerar la variabilidad inducida
+            por el compilador y hacer reproducibles los despliegues. Esto encaja
+            con la decisión de reportar modelo, runtime, cuantización y
+            dispositivo como una configuración inseparable.
+          </p>
+          <h3>Limitaciones</h3>
+          <p>
+            Es una síntesis amplia de edge AI, con regímenes de hardware muy
+            distintos (móvil, embebido, edge-cloud y ultra-low-power). No es un
+            único experimento comparativo ni un protocolo validado para
+            iPhone/iPad. Algunas cifras agregadas de su texto deben rastrearse a
+            las fuentes primarias; no usarlas aisladas como umbrales universales
+            para CRA. La métrica compuesta de sostenibilidad que propone el
+            artículo tampoco debe adoptarse sin justificar sus unidades,
+            ponderación y adecuación a la pregunta.
+          </p>
+          <h3>Relevancia para CRA</h3>
+          <p>
+            Es una fuente metodológica para explicar por qué comparar modelos
+            exige mantener constantes runtime/configuración o separar
+            explícitamente los cambios de backend. También apoya la separación
+            entre calidad, velocidad, memoria y energía, en lugar de colapsarlos
+            en una única cifra. No aporta resultados de calidad clínica en
+            español ni decide qué modelo candidato usar.
+          </p>
+          <h3>Qué organiza el artículo</h3>
+          <p>
+            El survey va desde las restricciones de sistema (jerarquía de
+            memoria, ancho de banda, latencia acumulada por token, envolvente
+            térmica, conectividad y seguridad) hasta tres familias principales
+            de compresión: cuantización, pruning y distilación; además ubica
+            PEFT como mecanismo de adaptación con menor coste que actualizar
+            todos los pesos. Para cada familia discute no solo reducción teórica
+            de parámetros u operaciones, sino también sensibilidad a
+            calibración, pérdida de fidelidad, forma de sparsity y posibilidad
+            real de que una biblioteca/compilador use una ruta eficiente. Un
+            modelo comprimido en papel puede no acelerar si el backend ejecuta
+            kernels genéricos o cae en fallback.
+          </p>
+          <p>
+            El texto recorre rutas de despliegue —offline en el dispositivo,
+            offloading oportunista edge-cloud, colaboración distribuida y
+            dispositivos ultra low-power— que no son equivalentes en aislamiento
+            de datos ni requisitos de hardware. Para la ruta CRA de modelo
+            totalmente local, el régimen offline es el más cercano. Los otros
+            tres sirven de contraste arquitectónico, pero su comunicación de
+            activaciones, sincronización o dependencia de conectividad
+            contradice una condición experimental de ausencia de egreso.
+          </p>
+          <p>
+            En benchmarking critica que MLPerf Tiny se concentra en
+            microcontroladores y grafos fijos; LLMPerf prioriza entornos de
+            servidor; benchmarks móviles pueden cubrir dispositivos pero no
+            robustez, fidelidad numérica ni energía integral; y las toolchains
+            custom pueden medir una pila concreta pero no producir
+            comparabilidad automática. Recomienda fijar modelo, distribución de
+            inputs, batch y hardware, y variar explícitamente toolchain,
+            cuantización y backend; reportar calidad, latencia por token,
+            energía por token, footprint, robustez ante cambios de distribución
+            y variabilidad inducida por compilación.
+          </p>
+          <p>
+            La parte de futuro propone preentrenamiento consciente de
+            compresión, arquitecturas modulares, toolchains unificadas y
+            personalización local bajo privacidad/energía. El artículo presenta
+            un índice compuesto de sostenibilidad de edge que combina accuracy,
+            energía y tamaño del modelo; conviene tratarlo como propuesta
+            conceptual del survey, no como estándar aceptado: antes de usarlo
+            habría que definir unidades, normalización y ponderación, además de
+            comprobar si responde a la pregunta concreta de esta memoria.
+          </p>
+          <p>
+            <strong>Naturaleza de la evidencia:</strong> es un survey, no un
+            estudio que haya medido 2× de diferencia en un mismo experimento. El
+            texto compila resultados heterogéneos y propone conclusiones
+            sistémicas; las afirmaciones cuantitativas sobre toolchains,
+            latencia, energía o límites del hardware deben rastrearse a sus
+            fuentes primarias y al contexto exacto antes de citarlas. Tampoco
+            ofrece una rúbrica de calidad clínica en español ni evalúa una
+            aplicación Flutter en un teléfono concreto.
+          </p>
+          <div class="takeaway">
+            <strong>Uso recomendado:</strong> fuente de contexto para el
+            capítulo de despliegue/compresión y para justificar controles de
+            configuración y amenazas a la reproducibilidad.
+          </div>
+        </article>
+      </section>
+
+      <section id="p8" class="paper">
+        <h2>
+          8. GoT-HCS: Graph-of-Thoughts Enhanced Hierarchical Reasoning for
+          Automated Clinical Hospital Course Summarization
+        </h2>
+        <article>
+          <p class="meta">
+            Asma A. Alhashmi et al. <i>IEEE Access</i>, vol. 14, 2026, pp. 74978
+            en adelante. DOI impreso:
+            <a href="https://doi.org/10.1109/ACCESS.2026.3692741"
+              >10.1109/ACCESS.2026.3692741</a
+            >.
+          </p>
+          <span class="tag">resumen clínico</span
+          ><span class="tag">hospital course</span><span class="tag">grafo</span
+          ><span class="tag">validar antes de citar resultados</span>
+          <h3>Problema y propuesta</h3>
+          <p>
+            El artículo trata la generación de Brief Hospital Course (BHC):
+            resumir una hospitalización extensa en una narración de alta.
+            Propone GoT-HCS, un pipeline que extrae eventos clínicos y anclas
+            temporales, construye un grafo dirigido con relaciones
+            temporales/causales/lógicas, propaga información mediante Graph
+            Attention Networks, genera y refina candidatos con un mecanismo
+            Graph-of-Thoughts y organiza la salida jerárquicamente por temas
+            clínicos. Integra conceptos de conocimiento biomédico/UMLS y plantea
+            trazas intermedias para mejorar consistencia e interpretabilidad.
+          </p>
+          <h3>Evaluación que declara</h3>
+          <p>
+            El resumen afirma evaluación en MIMIC-IV-BHC, MTS-Dialog y MIMIC-III
+            y resultados competitivos frente a GPT-4, incluyendo mejora de 6.5%
+            en hospital-course summarization y reducción de 3.8% en MEDCON (la
+            redacción del abstract requiere revisar exactamente dirección,
+            definición y tabla de cada métrica). El paper afirma menos
+            alucinaciones y mejor preservación de información en análisis
+            cualitativo, con ablaciones para los componentes de grafo,
+            conocimiento y refinamiento.
+          </p>
+          <h3>Datos, arquitectura y protocolo reportados</h3>
+          <p>
+            Los tres conjuntos cubren pares nota/resumen del curso hospitalario
+            MIMIC-IV-BHC, diálogos clínico-paciente MTS-DIALOG y resúmenes de
+            alta MIMIC-III. Los autores dicen usar particiones estándar, quitar
+            identificadores protegidos y truncar entradas conservando orden
+            temporal/coherencia; eso no convierte automáticamente sus datos en
+            datos sintéticos ni autoriza su reutilización fuera del acceso
+            permitido. La arquitectura se implementa en PyTorch con unos 165
+            millones de parámetros entrenables: extractor BioClinicalBERT,
+            FLAN-T5-Large, UMLS/concept embeddings, graph attention, motor
+            iterativo y capa de destilación jerárquica. Se entrena hasta 30
+            épocas sobre NVIDIA A100, FP16, AdamW, batch global 16, promediando
+            resultados de tres semillas.
+          </p>
+          <p>
+            El mecanismo reportado construye unidades clínicas etiquetadas
+            (diagnóstico, terapia, monitorización, outcome), les asigna anclajes
+            temporales y enlaces temporales/causales/lógicos, luego aplica GAT
+            para compartir contexto entre nodos. El motor genera cuatro
+            fragmentos por pensamiento y ejecuta dos rondas de
+            generación-agregación-refinamiento, puntuando relevancia,
+            consistencia y redundancia. Finalmente agrupa nodos en cinco temas
+            clínicos y produce síntesis jerárquica. Las métricas automáticas
+            incluyen ROUGE-L/BLEU, BERTScore y MEDCON, que detecta conceptos
+            UMLS. Cada una refleja un aspecto distinto; ninguna prueba por sí
+            sola la ausencia de error factual ni la seguridad clínica.
+          </p>
+          <p>
+            En MIMIC-IV-BHC, el artículo da BLEU 11.4, ROUGE-L 36.7, BERTScore
+            91.3 y MEDCON 35.1; afirma mejoras relativas frente al baseline
+            GPT-4 de 6.5%, 4.3% y 3.8% en las métricas mencionadas,
+            respectivamente, según la tabla/texto. En MTS-DIALOG informa BLEU
+            13.6 y ROUGE-L 41.5 frente a 12.8/40.1 para GPT-4; MEDCON de GoT-HCS
+            es 33.2. En MIMIC-III reporta 10.8/35.6/90.9/34.4 para
+            BLEU/ROUGE-L/BERTScore/MEDCON. La ablación quita el grafo, la
+            integración de knowledge graph, la iteración o la jerarquía: quitar
+            grafo reduce BLEU 1.2 y MEDCON 1.7; quitar knowledge graph reduce
+            MEDCON 2.0; una sola pasada disminuye BLEU/ROUGE-L a 10.1/34.5. Son
+            resultados publicados que requieren contrastarse con tablas y config
+            exactas de baselines.
+          </p>
+          <p>
+            La inspección cualitativa selecciona tres casos ilustrativos. Los
+            ejemplos describen errores potencialmente relevantes: atribuir
+            tratamientos no documentados (insulina), perder la causa
+            administrativa de no haber obtenido un fármaco, cambiar temporalidad
+            de síntomas u omitir una consulta recomendada. GoT-HCS conserva más
+            de esos detalles en los ejemplos mostrados, pero los casos
+            seleccionados no reemplazan una evaluación sistemática de la tasa de
+            alucinación/omisión por cohortes y anotadores. El artículo también
+            explica que su implementación actual es inglés-céntrica: encoder
+            biomédico, vinculación de entidades, recursos conceptuales y
+            generación requieren adaptación multilingüe para español, con
+            atención a nombres comerciales, negación y terminología local.
+          </p>
+          <h3>Advertencias críticas</h3>
+          <p>
+            El resultado no equivale a ejecución local en móvil: el flujo
+            incluye BioClinicalBERT, GAT, consultas a knowledge graphs y
+            Flan-T5-Large según el cuerpo, una arquitectura que puede ser
+            demasiado pesada para el objetivo del proyecto. Sus datasets son
+            clínicos y no deben replicarse con datos reales en CRA; para el
+            experimento actual se requieren entradas sintéticas. ROUGE/MEDCON y
+            comparaciones con GPT-4 no bastan para concluir seguridad, utilidad
+            clínica o fidelidad individual. La afirmación de menos alucinaciones
+            necesita inspección del método, protocolo humano, tamaño de muestra
+            y significación.
+          </p>
+          <p>
+            <strong>Estado de revisión:</strong> la fuente descargada es un
+            artículo publicado en IEEE Access según los metadatos del PDF. Antes
+            de citar sus mejoras cuantitativas, verificar tablas de resultados,
+            configuración de los baselines, particiones de datos, anotación de
+            relaciones, control de contaminación y consistencia de las métricas.
+            El resumen automático no debe elevar las afirmaciones del abstract a
+            evidencia consolidada sin esa comprobación.
+          </p>
+          <p>
+            <strong>Lectura crítica adicional:</strong> hay que aclarar si todas
+            las puntuaciones de los baselines se obtuvieron ejecutando sistemas
+            con el mismo split y pipeline, o si algunas se adoptaron de
+            publicaciones previas; el texto dice que usa
+            implementaciones/configuraciones públicas cuando están disponibles y
+            adopta puntuaciones ya publicadas para ciertos baselines. Esa
+            diferencia afecta la fuerza de la comparación directa. También debe
+            verificarse cómo se construyen y anotan enlaces causales y
+            temporales, qué anotación humana valida los casos, cómo se evita que
+            el grafo incorpore inferencias no sustentadas y cómo se calcula el
+            “porcentaje” de mejora frente a GPT-4. En un trabajo CRA, la salida
+            tendría que quedar anclada a fuentes autorizadas y revisarse por la
+            persona usuaria; el razonamiento estructurado no sustituye esos
+            controles.
+          </p>
+          <h3>Relación con CRA</h3>
+          <p>
+            Es pertinente como antecedente de resumen de curso/hospitalización y
+            muestra que temporalidad, causalidad, cobertura y estructura
+            importan. Sin embargo, CRA decidió un resumen temporal local que
+            actúa como vista revisable, no una narrativa de alta ni una decisión
+            clínica. El objetivo y la arquitectura de este paper son distintos;
+            el uso apropiado es contextualizar tareas y riesgos, no copiar
+            GoT-HCS como diseño adoptado.
+          </p>
+          <div class="takeaway">
+            <strong>Uso recomendado:</strong> antecedente de la tarea clínica y
+            de evaluación factual/temporal; tratar resultados con cautela y
+            mantener la distinción entre evidencia publicada y alcance
+            sintético/local de CRA.
+          </div>
+        </article>
+      </section>
+
+      <section id="p9" class="paper">
+        <h2>
+          9. MedESM: Improving Clinical Note Readability with a Lightweight
+          Structured Summarization Language Model
+        </h2>
+        <article>
+          <p class="meta">
+            Eduardo Dias, André Pilastri, Artur Ferreira, Bruno Lemos y Paulo
+            Cortez. En
+            <i
+              >2025 IEEE 37th International Conference on Tools with Artificial
+              Intelligence (ICTAI)</i
+            >. DOI:
+            <a href="https://doi.org/10.1109/ICTAI66417.2025.00109"
+              >10.1109/ICTAI66417.2025.00109</a
+            >.
+          </p>
+          <span class="tag">modelo 1B</span
+          ><span class="tag">documentación clínica</span
+          ><span class="tag">evaluación humana</span
+          ><span class="tag">métricas limitadas</span>
+          <h3>Objetivo y datos</h3>
+          <p>
+            MedESM adapta Llama-3.2-1B-Instruct a extracción/síntesis
+            estructurada de notas clínicas en doce categorías: antecedentes
+            personales, diagnósticos, hospitalización, historia, alergias,
+            síntomas, signos vitales, medicamentos, intervenciones,
+            exámenes/resultados, condición del paciente y sexo. Los autores
+            construyen 41,220 pares anotados a partir de MIMIC-IV-NOTE y
+            Asclepius, usando Llama-3.1-8B-Instruct y Granite-3.1-8B-Instruct
+            para generar objetivos. El conjunto combina notas reales
+            desidentificadas y notas sintéticas; esto no convierte la fuente
+            real en un corpus abierto automáticamente reutilizable.
+          </p>
+          <h3>Entrenamiento y problemas observados</h3>
+          <p>
+            El modelo base de 1B se ajusta completamente durante tres épocas,
+            con longitud máxima de 8192 tokens, batch global 16 y learning rate
+            2×10⁻⁵ en una GPU L40S de 46 GB. El entrenamiento reporta unas 16
+            horas y 8.049 kWh. Los autores observan generaciones infinitas en
+            entradas largas y estudian cambios de token PAD y formato de prompt;
+            en una prueba de 250 notas y tres generaciones por nota, las
+            modificaciones reducen el promedio de salidas infinitas de 134 a 13
+            en la configuración final presentada, sin eliminarlas como fenómeno
+            general.
+          </p>
+          <h3>Evaluación reportada</h3>
+          <p>
+            La validación principal usa 10 notas no vistas de MIMIC-IV-NOTE; un
+            profesional de salud puntúa 12 categorías con escala 1–4, tres
+            salidas por nota/modelo (30 respuestas por modelo). Se compara
+            MedESM con Llama-3.2-1B, Llama-3.1-8B y Asclepius-13B. El texto
+            reporta promedio de 11.08 s y 3.26 GB de GPU para MedESM, frente a
+            6.12 s/3.28 GB para Llama 1B, 27.15 s/16.22 GB para Llama 8B y 16.42
+            s/29.65 GB para Asclepius; el 1B especializado mejora en calidad
+            respecto de su base y queda comparable al modelo mayor en la
+            evaluación descrita. Las cifras corresponden a inferencia en GPU del
+            estudio, no a un móvil.
+          </p>
+          <h3>Datos, entrenamiento y evaluación en dos etapas</h3>
+          <p>
+            El entrenamiento usa notas MIMIC-IV-NOTE reales desidentificadas y
+            notas sintéticas de Asclepius derivadas de casos clínicos
+            publicados. Los autores eliminan otros atributos, retienen ID/nota y
+            limitan a una nota de alta por paciente en MIMIC para evitar que
+            pacientes repetidos pesen demasiado. Llama-3.1-8B-Instruct y
+            Granite-3.1-8B-Instruct generan objetivos estructurados; de 41,220
+            anotaciones reportadas, 23,169 proceden de MIMIC y 18,051 de
+            Asclepius. La columna de entrenamiento no usa “gold” escrito
+            íntegramente por clínicos, así que la calidad de teacher targets es
+            una dependencia importante.
+          </p>
+          <p>
+            MedESM se basa en Llama-3.2-1B-Instruct y se afina completamente en
+            Transformers, no solo con adaptadores. El entrenamiento reportado
+            corre tres épocas en GPU L40S de 46 GB con batch global 16, learning
+            rate 2×10⁻⁵ y max length 8192; procesa 355.7 millones de tokens y
+            dura unas 16 horas. El paper explica un problema de salida infinita:
+            el modelo base usa EOS como PAD y algunas plantillas se comportan
+            mal en notas largas. En 250 notas, repetidas tres veces, combinar
+            token PAD, aumentar longitud y usar plantilla simplificada reduce la
+            media de salidas infinitas de 134 a 13; no la elimina. Esta
+            incidencia es relevante para cualquier app: timeout/cancelación,
+            límite de tokens y manejo explícito de terminación deben medirse
+            como resultados de estabilidad.
+          </p>
+          <p>
+            La evaluación se amplía después a 350 notas no vistas (175 de cada
+            fuente) y siete modelos. Cuatro LLM-as-judge evalúan calidad/error;
+            la media de MedESM es 90.80, cercana a Llama-3.1-8B (90.08) y
+            medgemma-4b-it (90.77), por debajo de GPT-4o-mini (94.49), superior
+            a su base Llama 1B (60.80). El acuerdo interjueces Krippendorff
+            α=0.56 indica consistencia moderada, no alta. El modelo obtiene GPU
+            VRAM media 3.26 GB y formato esperado 100%; Llama 1B tarda menos
+            (6.12 s vs. 11.08 s) con memoria similar, por lo que la
+            especialización mejora calidad en la comparación, pero no es más
+            rápida que su base según esos números.
+          </p>
+          <p>
+            En la evaluación manual inicial, las categorías difíciles son
+            detalles de hospitalización, intervenciones y exámenes/resultados;
+            el artículo atribuye errores a confundir antecedentes con motivo de
+            ingreso, respuestas demasiado extensas e información de exámenes
+            numerosa/especializada. En la evaluación grande, las puntuaciones
+            por categoría exponen diferencias entre categorías, pero el uso de
+            jueces LLM API (con varios modelos como evaluadores) es una medida
+            automatizada potencialmente sesgada por el prompt/modelo y con
+            dependencia de servicios externos. No se informa en el abstract una
+            evaluación en teléfono, TTFT móvil, batería, temperatura ni
+            operación offline.
+          </p>
+          <h3>Fortalezas y límites</h3>
+          <p>
+            Es el paper más cercano del conjunto a asistencia de documentación
+            estructurada con un modelo pequeño y evaluación por profesional, e
+            identifica problemas concretos de formato, omisiones, contenido
+            extra y terminación. No demuestra inferencia móvil: el entrenamiento
+            y las mediciones de recursos son GPU, y la validación humana usa una
+            muestra muy pequeña. Los objetivos generados por modelos de 8B
+            pueden heredar errores; una sola persona evaluadora limita
+            generalización y acuerdo interevaluador. MIMIC es dato clínico real
+            desidentificado y requiere su régimen de acceso/uso; no trasladar
+            esos datos a CRA.
+          </p>
+          <p>
+            El propio paper restringe el uso previsto a
+            investigación/educación/experimentación y dice que no está diseñado
+            ni aprobado para decisiones clínicas o cuidado de pacientes. Otras
+            limitaciones explícitas: generar objetivos con dos LLM es costoso y
+            no se usó todo el corpus; permanecen salidas infinitas en notas
+            especialmente largas; se propone futura evaluación médica más amplia
+            y alineación por preferencias (DPO), que aún no es evidencia
+            existente.
+          </p>
+          <p>
+            Además, el título dice readability, pero la tarea implementada es
+            resumen estructurado por categorías. El proyecto CRA estudia mejora
+            de redacción y potencialmente resumen de periodo: son tareas
+            distintas, que necesitan criterios de calidad acordes. La escala 1–4
+            del artículo sirve como inspiración para una rúbrica, no debe
+            copiarse sin adaptar dimensiones, anclaje en fuente, factualidad,
+            omisiones y aceptabilidad de reformulación.
+          </p>
+          <div class="takeaway">
+            <strong>Uso recomendado:</strong> antecedente de SLM especializado y
+            evaluación humana de resúmenes estructurados; útil para extraer
+            dimensiones de rúbrica y advertir límites de muestra/dominio, no
+            como benchmark móvil.
+          </div>
+        </article>
+      </section>
+
+      <section id="p10" class="paper">
+        <h2>
+          10. Small Language Model for Real-World HAR: Zero-Shot Performance and
+          Energy Feasibility of On-Device Privacy-Preserving Contextual
+          Inference
+        </h2>
+        <article>
+          <p class="meta">
+            Minhyoung An, Wataru Sasaki, Hirohiko Suwa y Keiichi Yasumoto. En
+            <i
+              >2025 IEEE Annual Congress on Artificial Intelligence of Things
+              (AIoT)</i
+            >. DOI:
+            <a href="https://doi.org/10.1109/AIoT66900.2025.00063"
+              >10.1109/AIoT66900.2025.00063</a
+            >.
+          </p>
+          <span class="tag">SLM móvil</span><span class="tag">energía real</span
+          ><span class="tag">evaluación semántica</span
+          ><span class="tag">Android</span>
+          <h3>Objetivo</h3>
+          <p>
+            El trabajo transforma señales de audio ambiental, ubicación,
+            interacción de pantalla y uso de aplicaciones en una descripción
+            textual de actividad humana (HAR) con un SLM en Android. El sistema
+            ODCSIS procesa las señales en el dispositivo, agrega ventanas de un
+            minuto y extrae características resumidas antes de construir el
+            prompt. El modelo indicado es Gemma 3n E2B con MediaPipe; compara
+            ejecución CPU y GPU. La motivación incluye privacidad local, pero la
+            evaluación se centra en eficiencia energética y fidelidad semántica.
+          </p>
+          <h3>Diseño de evaluación</h3>
+          <p>
+            Para la referencia de actividad reclutaron siete voluntarios, con
+            muestreo aproximado cada 30 minutos entre 10:00 y 22:00 durante
+            cuatro días. Tras excluir fallas y salidas malformadas quedaron 337
+            pares válidos. Las anotaciones japonesas se tradujeron a inglés y se
+            revisó una muestra de 50 traducciones por una persona bilingüe. La
+            evaluación semántica separa elementos como acción, localización y
+            contexto, usando LLM-as-judge para matching estructurado y
+            embedding-as-judge con similitud coseno ponderada por IDF. Se mide
+            consumo/descarga de batería en teléfonos comerciales con backends
+            CPU y GPU.
+          </p>
+          <h3>Resultados semánticos detallados</h3>
+          <p>
+            Una precisión metodológica importante del paper es que, para
+            comparar evaluadores, las predicciones del Gemma se mantienen fijas:
+            lo que varía en la tabla de métricas es el juez. No debe leerse esa
+            tabla como comparación de distintos LLM generadores. Con el esquema
+            de elementos (acción, localización, contexto), Gemini 2.5 Pro
+            entrega F1 macro 0.476, Gemini 2.5 Flash y GPT-o3 0.435, GPT-4o
+            0.413, Claude Sonnet 4 0.402 y Claude Opus 4 0.401. El embedding
+            paraphrase-multilingual-mpnet-base-v2 da 0.589 en la evaluación
+            IDF-weighted y supera en esa tabla a los jueces LLM; los autores no
+            afirman que la métrica sea verdad absoluta, sino un método
+            complementario. El ejemplo de alto desempeño obtiene F1 0.952 para
+            una inferencia clara (“viendo YouTube en casa”), mientras que uno de
+            desempeño bajo obtiene 0.051 ante una actividad contextual más
+            sutil, lo que muestra una distribución amplia y sensible a la
+            actividad.
+          </p>
+          <p>
+            La partición activa/pasiva usa screen-on superior a 40 s por cada
+            ventana de un minuto como high-interaction. Hay 78 muestras de
+            interacción alta y 259 baja. La caída F1 entre estados varía según
+            evaluador: de 0.058 para el embedding multilingüe hasta 0.165 para
+            Claude Opus 4, con jueces de lenguaje que parten de F1 0.506–0.573
+            en estado alto y bajan a 0.363–0.446 en bajo. El corte de actividad
+            se elige porque maximiza la brecha dentro de este corpus; no es una
+            frontera universal de comportamiento. Los errores dominantes son
+            inferir “afuera/inactivo” por falta de movimiento y perder tareas
+            interiores de baja movilidad como leer cuando faltan señales de
+            pantalla.
+          </p>
+          <p>
+            Para el perfil energético se ejecuta un forward pass cada minuto con
+            la pantalla apagada, Wi-Fi activo, datos móviles desactivados y apps
+            no esenciales cerradas, registrando porcentaje de batería cada
+            minuto hasta apagado. El artículo sigue una guía basada en IEC
+            61960-3. En Pixel 9 Pro mide cerca de 21.8–22.0 h con GPU frente a
+            10.3–10.5 h CPU; Pixel 9 Pro XL, 19.6 h GPU y 11.5 h CPU. En Sony
+            Xperia 5 III el experimento GPU se interrumpe por estabilidad a las
+            4.4 h; los primeros datos sugieren eficiencia, pero no es comparable
+            como medición completa. Cuatro teléfonos de 2–4 GB no pudieron
+            cargar el modelo de unos 4 GB y se excluyeron por RAM, un resultado
+            de factibilidad que conviene distinguir de la eficiencia energética
+            condicional al modelo cargado.
+          </p>
+          <h3>Resultados y conclusiones que reporta</h3>
+          <p>
+            El abstract informa que la ejecución GPU en Pixel 9 Pro permitiría
+            hasta 22 horas de inferencia continua bajo el workload estudiado. El
+            paper subraya que eficiencia depende del backend y del dispositivo;
+            pocas muestras, generación malformada y configuración de uso afectan
+            la factibilidad. Para evaluación, las métricas por elemento buscan
+            ser más interpretables que una única similitud de oración. La
+            duración estimada es específica de la configuración de prueba; no
+            representa duración general de batería de CRA ni debe extrapolarse a
+            iPhone/iPad.
+          </p>
+          <h3>Limitaciones y aporte metodológico</h3>
+          <p>
+            La muestra de siete participantes y 337 anotaciones es un piloto
+            pequeño, en japonés traducido a inglés, con actividad cotidiana no
+            clínica. La traducción introduce posible cambio semántico y el uso
+            de jueces LLM añade dependencia del prompt y del modelo evaluador.
+            La duración “continua” medida/estimada requiere leer con precisión
+            protocolo, ciclos, capacidad de batería, brillo, temperatura y
+            estado de red; no equipararla a un perfil de uso mixto. La captura
+            de audio, ubicación y actividad digital también plantea sensibilidad
+            de privacidad; procesamiento local reduce transmisión, pero no
+            elimina riesgos en el dispositivo ni prueba privacidad integral.
+          </p>
+          <p>
+            La configuración energética es una simulación controlada de
+            inferencia minuto a minuto, no un despliegue con participantes
+            usando la aplicación como parte de sus actividades durante todo el
+            día. Hay tres teléfonos medidos y solo dos resultados GPU completos
+            en Tensor; el Snapdragon 888 termina por inestabilidad. La prueba no
+            debería resumirse como “Gemma consume la mitad en móviles” sin
+            especificar SoC, MediaPipe, backend, workload, pantalla/red y
+            criterio de parada. En cuanto a calidad, siete personas, una muestra
+            de 337 y una etiqueta activa/pasiva derivada del mismo conjunto
+            limitan generalización; los resultados son útiles para inspirar
+            métricas y protocolos, no para usar sus F1 como umbral de aceptación
+            de notas clínicas.
+          </p>
+          <p>
+            Para CRA, el valor principal es metodológico: integra salida
+            semántica y consumo en equipos reales, define componentes evaluables
+            de la salida y muestra la necesidad de separar CPU/GPU y
+            dispositivo. La tarea de HAR no es equivalente a redactar un hito
+            clínico. El corpus de CRA debe ser sintético y el criterio de
+            calidad debe medir conservación de significado/fuente, no semejanza
+            textual de actividades.
+          </p>
+          <div class="takeaway">
+            <strong>Uso recomendado:</strong> fuente más directamente útil para
+            inspirar un protocolo de medición energética real en Android y
+            evaluación semántica estructurada; no trasladar sus cifras de
+            batería ni su tarea al dominio clínico.
+          </div>
+        </article>
+      </section>
+
+      <section id="sintesis">
+        <h2>Síntesis transversal de la literatura encontrada</h2>
+        <div class="synthesis">
+          <h3>1. “Inferencia local” no define una sola capa de sistema</h3>
+          <p>
+            Los trabajos cubren modelos pequeños, optimización del runtime,
+            aceleradores CPU/GPU/NPU, seguridad TEE, servidores de edge móvil y
+            sistemas híbridos. La memoria debe especificar cuál nivel evalúa.
+            CRA propone modelos en el dispositivo; los resultados de offloading,
+            MEI o edge server no son evidencia directa de esa arquitectura.
+          </p>
+          <h3>
+            2. Calidad, tiempo, memoria y energía son dimensiones distintas
+          </h3>
+          <p>
+            m²LLM trata de balancearlas; YODA muestra gasto energético dominado
+            por decode; H2O destaca memoria de pesos; CALSI modifica profundidad
+            de cómputo y puede alterar calidad. Ninguna métrica aislada basta
+            para declarar viable un modelo. Calidad de tarea debe evaluarse por
+            separado del rendimiento y con un procedimiento reproducible.
+          </p>
+          <h3>3. Prefill y decode deben distinguirse</h3>
+          <p>
+            El TTFT depende del prefill y longitud de entrada; la latencia de
+            generación depende del decode y longitud de salida. En tareas CRA,
+            variar mucho los prompts o límites de salida puede cambiar de manera
+            sustancial la medida. Deben fijarse/registrarse input y output
+            tokens, además de carga fría/caliente y tiempo total.
+          </p>
+          <h3>
+            4. Dispositivo, runtime, backend y cuantización forman una
+            configuración
+          </h3>
+          <p>
+            Un nombre de modelo sin versión, formato, cuantización, runtime y
+            hardware no permite reproducir un resultado. Los sistemas avanzados
+            de los artículos modifican engines a bajo nivel; sus mejoras no se
+            trasladan automáticamente a <code>llamadart</code>. Comparar modelos
+            con runtimes distintos confunde el efecto del modelo con el de
+            implementación.
+          </p>
+          <h3>5. Los estudios clínicos no son validación clínica de CRA</h3>
+          <p>
+            GoT-HCS y MedESM trabajan con tareas clínicas, pero difieren de las
+            tareas CRA y de sus restricciones. Los resultados publicados no
+            demuestran seguridad clínica, uso productivo, idoneidad legal ni
+            calidad en español chileno. MedESM usa corpus real desidentificado
+            además de sintético; en CRA debe mantenerse el límite de entradas
+            sintéticas.
+          </p>
+          <h3>6. Localidad y privacidad requieren afirmaciones acotadas</h3>
+          <p>
+            Procesar en dispositivo puede reducir transferencia de texto, pero
+            no equivale a seguridad total. SecureLLaMa protege pesos frente a OS
+            comprometido bajo supuestos concretos; no protege prompts/salidas
+            dentro del alcance declarado. Para CRA, la afirmación debe
+            vincularse a inspección de tráfico y controles reales del ciclo
+            local, con límites explícitos.
+          </p>
+          <h3>7. El estado de publicación varía</h3>
+          <p>
+            Algunos PDF son versiones de autor aceptadas y dicen que el texto
+            puede cambiar; para citación final debe confirmarse volumen, número,
+            páginas y DOI en la página editorial. Registrar la fecha/version
+            exacta evita que una versión preliminar se presente como artículo
+            final idéntico.
+          </p>
+        </div>
+      </section>
+
+      <section id="aplicacion">
+        <h2>Implicaciones para el protocolo CRA</h2>
+        <article>
+          <ol>
+            <li>
+              <strong>Baseline y variables:</strong> tratar Qwen3-1.7B-Q4_K_M +
+              llamadart como baseline candidato ya declarado, verificando
+              manifest, hash del modelo, versión efectiva del runtime,
+              configuración, sistema operativo y build. Comparar modelos bajo
+              runtime/configuración común cuando sea posible; si no, declarar el
+              cambio como factor experimental.
+            </li>
+            <li>
+              <strong>Dispositivos separados:</strong> medir iPhone 16 Pro e
+              iPad Pro M1 como entornos independientes, sin mezclar
+              estadísticas. Si se incorpora Android, tratarlo como plataforma
+              adicional con hardware/runtime distintos.
+            </li>
+            <li>
+              <strong>Calidad:</strong> preparar entradas 100% sintéticas y una
+              rúbrica específica por tarea. Para mejora de redacción:
+              preservación de proposiciones, ausencia de adiciones no
+              sustentadas, legibilidad, formato y errores. Para resumen:
+              cobertura de hechos fuente, omisiones importantes, temporalidad y
+              afirmaciones inventadas. Registrar evaluación humana y acuerdo si
+              hay más de un evaluador.
+            </li>
+            <li>
+              <strong>Rendimiento:</strong> reportar tiempo de carga, TTFT,
+              latencia de generación/TPOT o tokens/s, tiempo total, pico de
+              memoria, estabilidad y fallos. Mantener longitud de prompt y
+              máximo de salida controlados. Describir cómo se obtiene RAM y
+              energía en cada sistema operativo; no asumir que herramientas
+              Android existen en iOS.
+            </li>
+            <li>
+              <strong>Condiciones:</strong> especificar versión de
+              app/runtime/OS, temperatura inicial, nivel de batería, modo de
+              red, aplicaciones en segundo plano, cargas frías y calientes,
+              repeticiones, orden y pausas de enfriamiento. Registrar throttling
+              y cierres por presión de memoria.
+            </li>
+            <li>
+              <strong>Análisis:</strong> presentar distribuciones/medianas y
+              dispersión, no solo el mejor caso; conservar logs crudos y CSV.
+              Mantener resultados negativos y separar calidad de rendimiento. No
+              proclamar ganador hasta cerrar criterios y evidencia.
+            </li>
+            <li>
+              <strong>Alcance:</strong> los papers apoyan el diseño del
+              experimento, no reemplazan la decisión pendiente sobre modelos,
+              dispositivos ni tareas. No hay resultados propios aún y no se
+              afirma calidad clínica.
+            </li>
+          </ol>
+        </article>
+      </section>
+
+      <section class="method">
+        <h2>Procedencia y cautelas de lectura</h2>
+        <p>
+          Archivos revisados en
+          <code>E:\cra-tmp\opencode\cra-ieee-papers</code>:
+          <code>01_mobile_edge_intelligence_survey</code>,
+          <code>02_m2llm</code>, <code>03_yoda</code>, <code>04_h2o</code>,
+          <code>05_calsi</code>, <code>06_securellama</code>,
+          <code>07_deployment_compression_survey</code>,
+          <code>08_got_hcs</code>, <code>09_medesm</code> y
+          <code>10_slm_har_energy</code>, en PDF y texto extraído cuando estaba
+          disponible. Se usaron abstracts, introducciones, métodos y resultados
+          impresos en la extracción; las cifras se presentan como reportadas por
+          sus autores. No se realizó aquí reproducción experimental ni auditoría
+          externa de cada DOI. Los papers no se copiaron al repositorio y
+          permanecen en la ruta de trabajo indicada.
+        </p>
+        <p>
+          Documento de trabajo para lectura y planificación de revisión. Antes
+          de citar: confirmar metadatos finales, revisar las tablas originales
+          del PDF, comprobar el alcance de cada métrica y añadir referencias
+          BibLaTeX verificadas.
+        </p>
+      </section>
+    </main>
+    <footer>
+      Investigación CRA · Resumen basado en los diez documentos descargados ·
+      Ningún resultado descrito aquí corresponde a un experimento ejecutado por
+      el proyecto.
+    </footer>
+  </body>
+</html>

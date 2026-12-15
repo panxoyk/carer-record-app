@@ -23,14 +23,19 @@ final modelCleanBlockedProvider = StateProvider<bool>((ref) => false);
 /// reads installed capability metadata; it never provisions model files.
 final modelReadinessProvider = FutureProvider<bool>((ref) async {
   final repository = await ref.watch(localCapabilityRepositoryProvider);
+  final activeModelId = await ref.watch(activeLlmModelProvider.future);
   final snapshots = await repository.query();
-  return LocalCapability.values.every(
-    (capability) => snapshots.any(
-      (snapshot) =>
-          snapshot.capability == capability &&
-          snapshot.status == LocalCapabilityStatus.ready,
-    ),
-  );
+  return snapshots.any(
+        (snapshot) =>
+            snapshot.capability == LocalCapability.transcription &&
+            snapshot.status == LocalCapabilityStatus.ready,
+      ) &&
+      snapshots.any(
+        (snapshot) =>
+            snapshot.capability == LocalCapability.textAssistance &&
+            snapshot.model?.id == activeModelId &&
+            snapshot.status == LocalCapabilityStatus.ready,
+      );
 });
 
 /// Drives the first-run download of the on-device weights.
@@ -44,6 +49,7 @@ class ModelSetupController extends Notifier<List<ModelTask>> {
   List<ModelTask> build() => const [];
 
   bool _operationInProgress = false;
+  String _activeModelId = defaultLlmModelId;
   bool get isBusy =>
       _operationInProgress ||
       state.any(
@@ -54,11 +60,24 @@ class ModelSetupController extends Notifier<List<ModelTask>> {
   final Map<LocalModel, _DownloadEstimate> _estimates = {};
 
   bool get allReady =>
-      state.isNotEmpty &&
-      state.every((task) => task.status == ModelStatus.ready);
+      state.any(
+        (task) =>
+            task.model == LocalModel.speech && task.status == ModelStatus.ready,
+      ) &&
+      state.any(
+        (task) =>
+            task.model.manifestId == _activeModelId &&
+            task.status == ModelStatus.ready,
+      );
 
-  List<ModelTask> get pending =>
-      state.where((task) => task.status != ModelStatus.ready).toList();
+  List<ModelTask> get pending => state
+      .where(
+        (task) =>
+            (task.model == LocalModel.speech ||
+                task.model.manifestId == _activeModelId) &&
+            task.status != ModelStatus.ready,
+      )
+      .toList();
 
   int get pendingBytes => pending.fold(0, (sum, task) => sum + task.bytes);
 
@@ -66,10 +85,14 @@ class ModelSetupController extends Notifier<List<ModelTask>> {
   Future<void> refresh() async {
     try {
       final speech = await ref.read(asrModelManifestProvider.future);
-      final writing = await ref.read(llmModelManifestProvider.future);
+      final writing = await ref.read(llmModelCatalogProvider.future);
+      _activeModelId = await ref.read(activeLlmModelProvider.future);
       final repo = await ref.read(localCapabilityRepositoryProvider);
       final snapshots = await repo.query();
-      state = _tasks(snapshots, speech, writing);
+      state = _tasks(snapshots, speech, writing, _activeModelId);
+      // The router may have queried readiness before this on-disk inventory
+      // finished. Refresh the cached gate from the same snapshot shown here.
+      ref.invalidate(modelReadinessProvider);
     } catch (_) {
       // A failed query/manifest load is not evidence that models are absent.
       ref.read(modelSetupRefreshErrorProvider.notifier).state = true;
@@ -80,10 +103,11 @@ class ModelSetupController extends Notifier<List<ModelTask>> {
     }
   }
 
-  /// Installs every model that is not on the device yet, one after the other.
+  /// Installs dictation and the selected writing model, sequentially.
   ///
-  /// Sequential on purpose: two concurrent downloads buy little on a phone and
-  /// make the progress line unreadable.
+  /// Other writing candidates remain opt-in and are downloaded individually.
+  /// Sequential downloads keep progress legible and avoid competing for phone
+  /// bandwidth/storage I/O.
   Future<void> installAll() async {
     if (ref.read(modelSetupRefreshErrorProvider) ||
         _operationInProgress ||
@@ -107,7 +131,10 @@ class ModelSetupController extends Notifier<List<ModelTask>> {
         );
         _estimates.remove(task.model);
         try {
-          await for (final progress in repo.install(_capability(task.model))) {
+          await for (final progress in repo.install(
+            _capability(task.model),
+            modelId: task.model.manifestId,
+          )) {
             final eta = _estimate(task.model, progress);
             _patch(
               task.model,
@@ -170,7 +197,10 @@ class ModelSetupController extends Notifier<List<ModelTask>> {
     _estimates.remove(model);
     try {
       final repo = await ref.read(localCapabilityRepositoryProvider);
-      await for (final progress in repo.install(_capability(model))) {
+      await for (final progress in repo.install(
+        _capability(model),
+        modelId: model.manifestId,
+      )) {
         final eta = _estimate(model, progress);
         _patch(
           model,
@@ -215,7 +245,7 @@ class ModelSetupController extends Notifier<List<ModelTask>> {
     _patch(model, (t) => t.copyWith(status: ModelStatus.checking));
     try {
       final ready = await (await ref.read(localCapabilityRepositoryProvider))
-          .verify(_capability(model));
+          .verify(_capability(model), modelId: model.manifestId);
       ref.invalidate(modelReadinessProvider);
       _patch(
         model,
@@ -253,7 +283,7 @@ class ModelSetupController extends Notifier<List<ModelTask>> {
     try {
       _invalidateEngines();
       await (await ref.read(localCapabilityRepositoryProvider))
-          .clean(_capability(model));
+          .clean(_capability(model), modelId: model.manifestId);
       ref.invalidate(modelReadinessProvider);
       _patch(
         model,
@@ -276,33 +306,71 @@ class ModelSetupController extends Notifier<List<ModelTask>> {
     }
   }
 
+  Future<void> installAndActivate(LocalModel model) async {
+    if (model.isSpeech) return;
+    await install(model);
+    final task = state.where((task) => task.model == model).firstOrNull;
+    if (task?.status == ModelStatus.ready) await activate(model);
+  }
+
+  Future<void> activate(LocalModel model) async {
+    if (model.isSpeech || isBusy) return;
+    final task = state.where((task) => task.model == model).firstOrNull;
+    if (task == null || task.status != ModelStatus.ready) return;
+    final modelId = model.manifestId!;
+    _operationInProgress = true;
+    try {
+      await ref.read(activeLlmModelProvider.notifier).select(modelId);
+      _activeModelId = modelId;
+      state = [
+        for (final item in state)
+          item.copyWith(isActive: item.model.manifestId == modelId),
+      ];
+      _invalidateEngines();
+      ref.invalidate(modelReadinessProvider);
+    } catch (_) {
+      _patch(
+        model,
+        (item) => item.copyWith(
+          status: ModelStatus.failed,
+          error: 'No se pudo activar el modelo. Inténtalo de nuevo.',
+        ),
+      );
+    } finally {
+      _operationInProgress = false;
+    }
+  }
+
   List<ModelTask> _tasks(
     List<LocalCapabilitySnapshot> snapshots,
     AsrModelManifest speech,
-    LlmModelManifest writing,
+    List<LlmModelManifest> writing,
+    String activeModelId,
   ) {
     final result = <ModelTask>[];
     for (final model in LocalModel.values) {
       final capability = _capability(model);
+      final manifest = model.isSpeech
+          ? null
+          : writing.firstWhere((item) => item.id == model.manifestId);
       final snapshot = snapshots
-          .where((s) => s.capability == capability)
+          .where(
+            (s) =>
+                s.capability == capability &&
+                (model.isSpeech || s.model?.id == manifest!.id),
+          )
           .firstOrNull;
       result.add(
         ModelTask(
           model: model,
-          title: model == LocalModel.speech
-              ? 'Dictado de hitos'
-              : 'Mejora de redacción',
-          purpose: model == LocalModel.speech
+          title: model.isSpeech ? 'Dictado de hitos' : manifest!.displayName,
+          purpose: model.isSpeech
               ? 'Transcribe la voz en el dispositivo. El audio nunca sale del teléfono.'
-              : 'Sugiere una redacción más clara del hito. Es opcional y nunca bloquea la escritura clínica.',
-          version: model == LocalModel.speech ? speech.version : writing.file,
-          license: model == LocalModel.speech
-              ? speech.license
-              : writing.license,
-          bytes: model == LocalModel.speech
-              ? speech.archiveBytes
-              : writing.bytes,
+              : manifest!.purpose,
+          version: model.isSpeech ? speech.version : manifest!.quantization,
+          license: model.isSpeech ? speech.license : manifest!.license,
+          bytes: model.isSpeech ? speech.archiveBytes : manifest!.bytes,
+          isActive: model.manifestId == activeModelId,
           status: snapshot == null
               ? ModelStatus.missing
               : _status(snapshot.status),
@@ -312,7 +380,7 @@ class ModelSetupController extends Notifier<List<ModelTask>> {
     return result;
   }
 
-  LocalCapability _capability(LocalModel model) => model == LocalModel.speech
+  LocalCapability _capability(LocalModel model) => model.isSpeech
       ? LocalCapability.transcription
       : LocalCapability.textAssistance;
   ModelStatus _status(LocalCapabilityStatus status) => switch (status) {

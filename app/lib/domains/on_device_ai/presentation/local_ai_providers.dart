@@ -43,31 +43,98 @@ final asrEngineProvider = FutureProvider.autoDispose<AsrEngine?>((ref) async {
   return ready ? engine : null;
 });
 
+const defaultLlmModelId = 'qwen3-1.7b-instruct-q4_k_m';
+
+final llmModelCatalogProvider =
+    FutureProvider.autoDispose<List<LlmModelManifest>>((ref) async {
+      final source = await rootBundle.loadString(
+        'assets/llm_model_catalog.json',
+      );
+      return LlmModelManifest.parseCatalog(source);
+    });
+
+final activeLlmModelProvider =
+    AsyncNotifierProvider<ActiveLlmModelNotifier, String>(
+      ActiveLlmModelNotifier.new,
+    );
+
+class ActiveLlmModelNotifier extends AsyncNotifier<String> {
+  @override
+  Future<String> build() async {
+    final models = await ref.watch(llmModelCatalogProvider.future);
+    final base = await getApplicationSupportDirectory();
+    final file = File(
+      '${base.path}${Platform.pathSeparator}active-llm-model.txt',
+    );
+    if (await file.exists()) {
+      final saved = (await file.readAsString()).trim();
+      if (models.any((model) => model.id == saved)) return saved;
+    }
+    return models.any((model) => model.id == defaultLlmModelId)
+        ? defaultLlmModelId
+        : models.first.id;
+  }
+
+  Future<void> select(String modelId) async {
+    final models = await ref.read(llmModelCatalogProvider.future);
+    if (!models.any((model) => model.id == modelId)) {
+      throw ArgumentError.value(modelId, 'modelId', 'Unknown GGUF model');
+    }
+    final base = await getApplicationSupportDirectory();
+    final file = File(
+      '${base.path}${Platform.pathSeparator}active-llm-model.txt',
+    );
+    await file.parent.create(recursive: true);
+    await file.writeAsString('$modelId\n', flush: true);
+    state = AsyncData(modelId);
+  }
+}
+
 final llmModelManifestProvider = FutureProvider.autoDispose<LlmModelManifest>((
   ref,
 ) async {
-  final source = await rootBundle.loadString('assets/llm_model_manifest.json');
-  return LlmModelManifest.parse(source);
+  final modelId = await ref.watch(activeLlmModelProvider.future);
+  final catalog = await ref.watch(llmModelCatalogProvider.future);
+  return catalog.firstWhere((model) => model.id == modelId);
 });
 
 final llmModelDirectoryProvider = FutureProvider.autoDispose<Directory>((
   ref,
 ) async {
   final base = await getApplicationSupportDirectory();
-  final directory = Directory('${base.path}${Platform.pathSeparator}llm');
+  final manifest = await ref.watch(llmModelManifestProvider.future);
+  final root = '${base.path}${Platform.pathSeparator}llm';
+  final directory = Directory(
+    manifest.id == defaultLlmModelId
+        ? root
+        : '$root${Platform.pathSeparator}${manifest.id}',
+  );
   if (!directory.existsSync()) await directory.create(recursive: true);
   return directory;
 });
 
 final localCapabilityRepositoryProvider =
-    Provider<Future<LocalCapabilityRepository>>(
-      (ref) async => LocalCapabilityRepositoryImpl(
+    Provider<Future<LocalCapabilityRepository>>((ref) async {
+      final catalog = await ref.watch(llmModelCatalogProvider.future);
+      final base = await getApplicationSupportDirectory();
+      final root = Directory('${base.path}${Platform.pathSeparator}llm');
+      final writingDirectories = {
+        for (final model in catalog)
+          model.id: Directory(
+            model.id == defaultLlmModelId
+                ? root.path
+                : '${root.path}${Platform.pathSeparator}${model.id}',
+          ),
+      };
+      return LocalCapabilityRepositoryImpl(
         speech: await ref.watch(asrModelManifestProvider.future),
-        writing: await ref.watch(llmModelManifestProvider.future),
+        writing: catalog.firstWhere((model) => model.id == defaultLlmModelId),
+        writingModels: catalog,
+        writingModelDirectories: writingDirectories,
         speechDirectory: await ref.watch(asrModelDirectoryProvider.future),
-        writingDirectory: await ref.watch(llmModelDirectoryProvider.future),
-      ),
-    );
+        writingDirectory: root,
+      );
+    });
 
 /// The synthesis engine is kept alive for the whole session.
 ///

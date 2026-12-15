@@ -1,9 +1,9 @@
 # ADR-004: FHIR como frontera anticorrupción
 
-- Estado: Aceptada, en parte sustituida por ADR-019
+- Estado: Aceptada; la dirección de consulta clínica actual se rige por ADR-020
 - Fecha: 2026-09-27
 - Alcance: importación e interoperabilidad; no el modelo interno ni la UI
-- Relación: **sustituida en parte por** ADR-019, que permite a la app leer un servidor FHIR directamente en la demo sintética/local. Conserva vigencia como arquitectura objetivo de ingesta y como regla de que dominio y UI no vean recursos FHIR
+- Relación: ADR-019 permitió temporalmente lectura directa desde Flutter y fue sustituida por ADR-020 para la consulta clínica. Esta ADR conserva la frontera de ingesta/mapeo; el visor HAPI debug es una herramienta aislada de inspección
 
 ## Contexto
 
@@ -43,6 +43,6 @@ Cada mapping documenta path fuente, campo destino, transformación, terminologí
 - `app/lib/domains/patient/data/models/patient_model.dart:15-27` mapea filas internas a una entidad, sin tipos FHIR.
 - `app/lib/domains/clinical_event/data/models/clinical_event_model.dart:12-21` hace lo mismo para eventos.
 
-No existe aún adapter, matriz de mapping ni prueba FHIR de ingesta; la decisión es arquitectura objetivo.
+La ingesta clínica completa y su matriz de mapping siguen pendientes. ADR-020 implementa sincronización estructural, consulta clínica autorizada y un mapper del subconjunto actual, sin declarar completa la ingesta FHIR.
 
-Actualización 2026-10-21: ADR-019 añade un cliente y un mapper FHIR de solo lectura en `app/lib/domains/fhir_record/data/` para la demo. No cubre la ingesta persistente, la identidad compuesta, la idempotencia ni la cuarentena de esta ADR.
+Actualización 2026-10-21: ADR-019 añadió un cliente y un mapper FHIR directo en Flutter; ADR-020 retiró ese bypass y trasladó la consulta clínica al gateway autorizado `clinical-record`. El visor `HAPI FHIR · datos sintéticos` solo consulta `metadata` y pacientes en loopback en builds debug; no importa ni persiste recursos y no forma parte de la ficha autorizada.

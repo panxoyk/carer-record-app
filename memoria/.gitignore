@@ -1,0 +1,25 @@
+# Artefactos de compilación de LaTeX
+
+# Salida principal
+main.pdf
+
+# Archivos auxiliares
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.glo
+*.glg
+*.gls
+*.glsdefs
+*.ist
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.xdv
