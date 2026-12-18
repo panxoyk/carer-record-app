@@ -36,6 +36,8 @@
 \usepackage{listings}
 \usepackage{color}
 \usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
 
 \hypersetup{%
   colorlinks=false,
@@ -68,10 +70,10 @@
 }
 
 % ---------- Datos de portada: completar antes de entregar ----------
-\newcommand{\memoriaTitulo}{TÍTULO DE LA MEMORIA}
+\newcommand{\memoriaTitulo}{Caracterización de configuraciones de modelos de lenguaje pequeños en inferencia local en el Samsung Galaxy S24 FE para documentación clínica sintética en Carer Record App}
 \newcommand{\memoriaAutor}{NOMBRE COMPLETO}
-\newcommand{\memoriaMes}{MES}
-\newcommand{\memoriaAnio}{AÑO}
+\newcommand{\memoriaMes}{DICIEMBRE}
+\newcommand{\memoriaAnio}{2026}
 \newcommand{\profesorGuia}{ASTRID LOZADA VERGARA}
 \newcommand{\profesorCorreferente}{NOMBRE CORREFERENTE}
 
@@ -177,16 +179,20 @@
 \renewcommand{\abstractnamefont}{\normalfont\Large\bfseries}
 \renewcommand{\abstractname}{Resumen}
 \begin{abstract}
-\textit{[Resumen pendiente: problema, objetivo, método, resultados principales y aporte. Extensión sugerida: 250--350 palabras.]}\\
-\textbf{Palabras Clave:} \textit{[palabra clave 1; palabra clave 2; palabra clave 3; palabra clave 4]}
+Esta memoria caracteriza configuraciones de modelos de lenguaje de tamaño reducido ejecutadas localmente en un Samsung Galaxy S24 FE, utilizando Carer Record App (CRA) como contexto de producto y datos exclusivamente sintéticos. La pregunta de investigación es qué configuraciones ofrecen un equilibrio viable entre calidad de salida, latencia, memoria y consumo energético para tareas de documentación clínica. Se evaluó la tarea de resumen de período sobre 20 casos sintéticos con un intervalo común, comparando cuatro variantes con cuantización Q4\_K\_M (Qwen3 1.7B, Liquid LFM3 1.7B, Llama 3.2 3B y Nanbeige 4.3 3B) bajo un plazo de producción de 3 minutos, más dos corridas exploratorias de Qwen3 1.7B con cuantización UD-Q2\_K\_XL (con y sin razonamiento visible) usando un plazo extendido exclusivo de benchmark.
+
+Solo las dos variantes de 1,7B con Q4\_K\_M completaron la totalidad de los casos dentro del plazo: Qwen3 (20/20, TTFT medio de 79 s, 1,85 tokens/s, salidas de 183 tokens de media) y LFM3 (20/20, TTFT medio de 45 s, 7,71 tokens/s, salidas de 755 tokens de media con cinco reintentos por agotar el presupuesto de salida). Llama 3.2 3B completó 9/20 casos por timeouts de TTFT y Nanbeige 4.3 3B no completó ningún intento (corrida detenida tras dos intentos, sin evaluar los 20 casos). La configuración Q2\_K\_XL resultó unas tres veces más lenta que Q4\_K\_M (TTFT medio de 236 s sin razonamiento frente a 266 s con razonamiento), sin que ningún caso cupiera en el plazo de producción, y su plantilla no externaliza razonamiento en etiquetas al habilitarse el modo de pensamiento. Se exportó un corpus de 87 resúmenes para anotación manual de calidad, la que no se ejecutó en esta fase; por tanto, las conclusiones cubren la finalización dentro del plazo, la latencia y los tokens, con la evaluación de calidad, las repeticiones controladas y las baterías de las otras dos tareas declaradas como trabajo experimental faltante.\\
+\textbf{Palabras Clave:} modelos de lenguaje pequeños; inferencia en el dispositivo; cuantización; resumen de período; reproducibilidad.
 \end{abstract}
 
 \newpage
 \thispagestyle{fancyplain}
 \renewcommand{\abstractname}{Abstract}
 \begin{abstract}
-\textit{[Abstract pending: problem, objective, method, main results, and contribution. Suggested length: 250--350 words.]}\\
-\textbf{Keywords:} \textit{[keyword 1; keyword 2; keyword 3; keyword 4]}
+This thesis characterizes configurations of small language models executed locally on a Samsung Galaxy S24 FE, using Carer Record App (CRA) as product context and exclusively synthetic data. The research question is which configurations offer a viable balance between output quality, latency, memory use and energy consumption for clinical documentation tasks. The period-summary task was evaluated over 20 synthetic cases with a common interval, comparing four Q4\_K\_M variants (Qwen3 1.7B, Liquid LFM3 1.7B, Llama 3.2 3B and Nanbeige 4.3 3B) under a 3-minute production deadline, plus two exploratory runs of Qwen3 1.7B with UD-Q2\_K\_XL quantization (with and without visible reasoning) using a benchmark-only extended deadline.
+
+Only the two 1.7B Q4\_K\_M variants completed every case within the deadline: Qwen3 (20/20, mean TTFT 79 s, 1.85 tokens/s, mean output of 183 tokens) and LFM3 (20/20, mean TTFT 45 s, 7.71 tokens/s, mean output of 755 tokens with five retries for exhausting the output budget). Llama 3.2 3B completed 9/20 cases due to TTFT timeouts and Nanbeige 4.3 3B completed no cases (run stopped after two attempts, without evaluating the 20 cases). The Q2\_K\_XL configuration was roughly three times slower than Q4\_K\_M (mean TTFT 236 s in the run without reasoning versus 266 s in the run with reasoning enabled, although no reasoning text was externalized in the latter), with no case fitting the production deadline. A corpus of 87 summaries was exported for manual quality annotation, which was not executed in this phase; therefore, the conclusions cover completion, latency and tokens, with quality evaluation, controlled repetitions and the other two task batteries declared as missing experimental work.\\
+\textbf{Keywords:} small language models; on-device inference; quantization; period summary; reproducibility; Carer Record App; GGUF; llama.cpp; Samsung Galaxy S24 FE.
 \end{abstract}
 
 \newpage
@@ -260,11 +266,13 @@ el producto no demuestra que la tarea esté implementada ni validada en el dispo
 
 Como punto de partida técnico, el catálogo de la aplicación identifica Qwen3-1.7B-Q4\_K\_M como
 baseline inicial y ofrece, como alternativas independientes, Nanbeige4.3-3B-Q4\_K\_M, Liquid
-LFM3-1.7B-BF16 sin cuantizar y Llama-3.2-3B-Instruct-Q4\_1. La ruta se actualizó a
-\texttt{llamadart} 0.28.0 con llama.cpp 1.1.1 para incluir las arquitecturas requeridas. Estas
-configuraciones son candidatas para la matriz, no una selección definitiva ni evidencia de inferencia
-medida en un teléfono. Su uso experimental queda sujeto a verificar el build nativo, la compatibilidad
-de cada variante con el dispositivo y la reproducibilidad de la configuración.
+LFM3-1.7B-Q4\_K\_M y Llama-3.2-3B-Instruct-Q4\_K\_M. La decisión de usar el mismo formato
+Q4\_K\_M controla una variable de la matriz, pero no iguala la arquitectura, el número de parámetros,
+el tokenizador ni el tamaño de los pesos. La ruta se actualizó a \texttt{llamadart} 0.28.0 con
+llama.cpp 1.1.1 para incluir las arquitecturas requeridas. Estas configuraciones son candidatas para
+la matriz, no evidencia de inferencia medida en un teléfono ni de un modelo ganador. Su uso
+experimental queda sujeto a verificar el build nativo, la compatibilidad de cada variante con el
+dispositivo y la reproducibilidad de la configuración.
 
 \subsection{Problema de investigación}
 
@@ -282,7 +290,7 @@ directamente a CRA ni compararse como si provinieran de un único experimento
 El problema específico consiste, entonces, en determinar qué configuraciones de modelos pequeños,
 dentro de un entorno móvil concreto y para tareas de documentación clínica definidas con datos
 sintéticos, ofrecen un equilibrio razonable entre calidad de salida y costo de ejecución.
-“Equilibrio” no significa maximizar una única métrica. Una salida rápida que omita información
+``Equilibrio'' no significa maximizar una única métrica. Una salida rápida que omita información
 relevante, altere una negación o agregue contenido no sustentado no satisface la tarea; del mismo
 modo, una salida lingüísticamente adecuada puede resultar impráctica si la carga inicial, el tiempo
 de generación, la memoria requerida o el consumo impiden utilizarla de manera estable. Por ello, la
@@ -304,27 +312,24 @@ común de calidad, latencia, memoria y energía.
 La pregunta que orienta este borrador es: \emph{¿qué configuraciones de modelos de lenguaje de
 tamaño reducido, ejecutadas localmente en el dispositivo móvil seleccionado para las pruebas,
 ofrecen un equilibrio viable entre calidad de salida, latencia, uso de memoria y consumo energético
-para tareas sintéticas de documentación clínica en CRA?} La pregunta podrá precisarse al cerrar el
-protocolo, especialmente respecto de los modelos, los casos sintéticos y el
-método de cada métrica. La medición de consumo energético se mantendrá solo si se valida un método
+para tareas sintéticas de documentación clínica en CRA?} La pregunta general se precisó operacionalmente para la fase ejecutada en el párrafo siguiente. La medición de consumo energético se mantendrá solo si se valida un método
 reproducible. La formulación no presupone que exista una configuración
 ganadora ni que la viabilidad técnica implique aptitud clínica.
+
+La pregunta operacional de la fase ejecutada, que acota la anterior al alcance efectivamente medible en esta etapa, es: ¿qué configuraciones completan el resumen de período dentro del plazo vigente en el Samsung Galaxy S24 FE, con qué latencia, tokens de salida y fallos observados? La calidad de salida, la memoria pico y la energía atribuible a cada configuración quedan como dimensiones preparadas pero no medidas en esta fase (véase la sección de experimentación faltante en Metodología). En consecuencia, las conclusiones responden la pregunta operacional y tratan la pregunta general solo de forma parcial, sin presentarla como cerrada.
 
 \subsection{Objetivos}
 
 \subsubsection{Objetivo Principal}
 
-Evaluar experimentalmente configuraciones de modelos de lenguaje de tamaño reducido ejecutadas
-localmente en el Samsung Galaxy S24 FE, caracterizando la calidad de salida, latencia, uso de
-memoria y estabilidad en tareas sintéticas de documentación clínica asociadas a CRA, y consumo
-energético únicamente si puede medirse de forma reproducible.
+Caracterizar configuraciones de modelos de lenguaje pequeños ejecutadas localmente en el Samsung Galaxy S24 FE, midiendo para el resumen de período la finalización dentro del plazo, la latencia, la duración, los tokens de salida y los fallos observados. La calidad de las salidas, la memoria pico y la energía atribuible quedan como mediciones preparadas pero no ejecutadas en esta fase.
 
 \subsubsection{Objetivos Específicos}
 \begin{itemize}
   \item Identificar y documentar modelos y configuraciones candidatos compatibles con la ruta de inferencia local de CRA, registrando modelo y versión, formato y cuantización, runtime y backend, dispositivo y condiciones de ejecución.
   \item Definir un conjunto reproducible de tareas y entradas sintéticas en español para las capacidades de documentación seleccionadas, junto con criterios explícitos para valorar fidelidad a las fuentes, cobertura de información, omisiones, contenido no sustentado y legibilidad.
-  \item Medir en el Samsung Galaxy S24 FE el tiempo de carga, la latencia de generación completa, el uso de memoria, la estabilidad y el estado térmico de cada configuración; incluir otras métricas solo cuando exista un método reproducible.
-  \item Analizar por separado la calidad de las salidas y el rendimiento del sistema, caracterizando los compromisos entre modelos en el mismo dispositivo sin reducirlos a una métrica única.
+  \item Medir en el Samsung Galaxy S24 FE, para el resumen de período, la latencia de generación completa, los tokens de salida, la estabilidad (errores y terminaciones) y el estado térmico registrado; el tiempo de carga, el uso de memoria pico y la energía quedan como mediciones del protocolo diseñado no ejecutadas en esta fase.
+  \item Preparar la evaluación de calidad de las salidas (corpus exportado y rúbrica definida, anotación pendiente) y analizar el rendimiento del sistema, caracterizando los compromisos entre modelos en el mismo dispositivo sin reducirlos a una métrica única.
   \item Producir evidencia y un registro de configuración reproducible, explicitando sus límites y evitando extrapolar los resultados a uso clínico, datos reales u otros dispositivos.
 \end{itemize}
 
@@ -335,8 +340,8 @@ investigación no compara proveedores de generación en la nube ni considera equ
 arquitectura que delegue la inferencia a un servidor de borde. Cuando la configuración lo permita,
 se conservarán constantes el runtime y el backend para reducir variables; cualquier cambio necesario
 se documentará como parte de la configuración evaluada y no se atribuirá al modelo de forma aislada.
-El Samsung Galaxy S24 FE, con 8 GB de RAM y 128 GB de almacenamiento, será el único dispositivo
-del estudio; no se comparará con otros teléfonos o tabletas. Quedan pendientes registrar la versión
+El Samsung Galaxy S24 FE, con 8 GB de RAM y 128 GB de almacenamiento, fue el único dispositivo
+del estudio; no se comparó con otros teléfonos o tabletas. Quedan sin registrar en la evidencia disponible la versión
 de Android y verificar el build y la inferencia nativa en ese equipo, además de seleccionar las
 familias de modelos, las cuantizaciones y el número final de casos y repeticiones.
 
@@ -350,7 +355,8 @@ pertenecen a flujos separados del procesamiento local del modelo.
 
 El estado de implementación se mantendrá diferenciado del plan experimental. En CRA existen rutas de
 IA local con evidencia parcial; el funcionamiento nativo completo debe verificarse en los
-dispositivos de prueba y el resumen de período no está expuesto actualmente en la aplicación. Por
+dispositivos de prueba; el resumen de período existe como flujo de la aplicación, mientras que la
+señalización de entidades no cuenta con interfaz de usuario. Por
 ello, una tarea puede quedar fuera del conjunto final si no se encuentra implementada o no puede
 prepararse una evaluación reproducible. Las mediciones realizadas en el PC Windows podrán apoyar la
 preselección funcional, pero no se reportarán como rendimiento de un dispositivo móvil.
@@ -462,8 +468,8 @@ objetivo de cambiar latencia bajo presupuestos de calidad. Sus experimentos en J
 Orin NX muestran el compromiso que puede existir entre reducir operaciones y preservar métricas de
 tarea; el método exige intervenir en el motor y gestionar el estado de la caché. Por tanto, no
 equivale a comparar modelos GGUF sin modificación en un runtime existente. En conjunto,
-m\textsuperscript{2}LLM, YODA, H2O y CALSI ilustran problemas del sistema —prefill, generación,
-energía, memoria y cómputo adaptativo—, pero difieren en dispositivos, modelos, cargas y mecanismos.
+m\textsuperscript{2}LLM, YODA, H2O y CALSI ilustran problemas del sistema ---prefill, generación,
+energía, memoria y cómputo adaptativo---, pero difieren en dispositivos, modelos, cargas y mecanismos.
 Sus cifras se citan como resultados internos de cada estudio, no como una tabla de posiciones entre
 artículos \parencite{luo2026calsi}.
 
@@ -581,8 +587,8 @@ Otros estudios abordan tareas de extracción y despliegue en registros electrón
 et al. describen un asistente con un LLM de gran tamaño instalado en infraestructura hospitalaria y
 conectado a una FCE; Shapiro et al. evalúan la extracción de tratamientos para psoriasis desde notas
 clínicas, y Fisher et al. presentan una canalización para extraer variables de notas de pacientes
-con linfedema. Son escenarios y fronteras de cómputo distintos —incluidos servicios alojados fuera
-del dispositivo— y no evidencia de inferencia móvil, de validación clínica de CRA ni de equivalencia
+con linfedema. Son escenarios y fronteras de cómputo distintos ---incluidos servicios alojados fuera
+del dispositivo--- y no evidencia de inferencia móvil, de validación clínica de CRA ni de equivalencia
 con tareas de resumen
 \parencite{griot2025ehrimplementation,shapiro2025psoriasis,fisher2026lymphedema}.
 
@@ -631,7 +637,7 @@ permiten afirmar qué configuración será adecuada, más eficiente o preferible
 \section{Propuesta de Solución}
 \subsection{Alcance de la propuesta}
 
-La propuesta consiste en caracterizar configuraciones de modelos de lenguaje ejecutadas localmente en el Samsung Galaxy S24 FE, utilizando Carer Record App (CRA) como contexto de producto y como punto de partida técnico. No plantea desplegar una nueva capacidad clínica ni evaluar CRA como sistema asistencial completo. El objeto de estudio es la ejecución del modelo, su costo y la calidad de sus salidas en tareas sintéticas y acotadas de documentación clínica. Esta delimitación mantiene separadas la evolución del prototipo, la investigación individual y los resultados experimentales que todavía no existen.
+La propuesta consiste en caracterizar configuraciones de modelos de lenguaje ejecutadas localmente en el Samsung Galaxy S24 FE, utilizando Carer Record App (CRA) como contexto de producto y como punto de partida técnico. No plantea desplegar una nueva capacidad clínica ni evaluar CRA como sistema asistencial completo. El objeto de estudio es la ejecución del modelo, su costo y la calidad de sus salidas en tareas sintéticas y acotadas de documentación clínica. Esta delimitación mantiene separadas la evolución del prototipo, la investigación individual y los resultados experimentales, que se reportan en los capítulos de Metodología y Resultados dentro de los límites declarados.
 
 CRA es un prototipo académico desarrollado con datos sintéticos. En el flujo de nota textual, la asistencia para mejorar la redacción es opcional: el modelo devuelve una sugerencia editable y la persona autora decide si la corrige, confirma o descarta. Si el modelo no está disponible o falla, el caso de uso conserva el texto escrito por la persona y permite continuar sin asistencia. El borrador y la solicitud de generación permanecen en el dispositivo; al confirmar, la aplicación envía a Supabase el texto final del hito y los metadatos técnicos permitidos. Por ello, que la generación sea local no significa que toda la aplicación funcione sin conexión ni que el texto confirmado permanezca en el dispositivo. La generación, el acceso a datos y la publicación son operaciones separadas.
 
@@ -639,9 +645,9 @@ El repositorio abstrae la generación mediante \texttt{SynthesisProvider} y disp
 
 \subsection{Configuración experimental propuesta}
 
-Se propone evaluar cada alternativa como una configuración completa, identificando el modelo y su versión, el formato y la cuantización de los pesos, el runtime, el backend, los parámetros de inferencia y el dispositivo utilizado. Este enfoque evita atribuir al modelo diferencias que puedan provenir de otra capa del sistema. Cuando sea posible mantener constantes el runtime y el backend, se hará para reducir variables; si una alternativa requiere cambios, estos se registrarán como parte de la configuración y se interpretarán como tales.
+Esta subsección describe el protocolo diseñado; la fase ejecutada ---builds \texttt{debug}, una generación por caso, sin sesiones \texttt{profile}--- se detalla en Metodología. Se propone evaluar cada alternativa como una configuración completa, identificando el modelo y su versión, el formato y la cuantización de los pesos, el runtime, el backend, los parámetros de inferencia y el dispositivo utilizado. Este enfoque evita atribuir al modelo diferencias que puedan provenir de otra capa del sistema. Cuando sea posible mantener constantes el runtime y el backend, se hará para reducir variables; si una alternativa requiere cambios, estos se registrarán como parte de la configuración y se interpretarán como tales.
 
-Como baseline inicial, el catálogo de CRA declara el GGUF \texttt{Qwen3-1.7B-Q4\_K\_M}; las otras alternativas son Nanbeige4.3-3B-Q4\_K\_M, Liquid LFM3-1.7B-BF16 y Llama-3.2-3B-Instruct-Q4\_1. El runtime configurado es \texttt{llamadart} 0.28.0 sobre llama.cpp 1.1.1. Para Qwen se propone un contexto de 2048 tokens, cuatro hilos y un máximo de 512 tokens; el adaptador usa temperatura 0.2 y desactiva el razonamiento interno. Estos parámetros describen candidatos, no configuraciones ya medidas. Se mantendrán iguales para otros modelos cuando sean compatibles; toda excepción se registrará como parte de la configuración. La descarga y verificación SHA-256 de los pesos se reportarán aparte de la inferencia.
+Como baseline inicial, el catálogo de CRA declara el GGUF \texttt{Qwen3-1.7B-Q4\_K\_M}; las otras alternativas son Nanbeige4.3-3B-Q4\_K\_M, Liquid LFM3-1.7B-Q4\_K\_M y Llama-3.2-3B-Instruct-Q4\_K\_M. El formato común controla la cuantización, pero no hace equivalentes sus arquitecturas ni sus tamaños. El runtime configurado es \texttt{llamadart} 0.28.0 sobre llama.cpp 1.1.1. Para las cuatro variantes, el catálogo fija un contexto de 8192 tokens, cuatro hilos y un máximo de salida de 1024 tokens; el adaptador usa temperatura 0.2 y desactiva el razonamiento interno. Esta configuración común se evaluó en el dispositivo para la tarea de resumen de período; sus mediciones y límites se presentan en los capítulos de Metodología y Resultados. La descarga y verificación SHA-256 de los pesos se reportarán aparte de la inferencia.
 
 \subsection{Batería de tareas y corpus sintético}
 
@@ -655,49 +661,507 @@ Se evaluarán las mismas tres tareas con entradas sintéticas en español, prean
 
 Como piloto se usarán tres casos por tarea, uno corto, uno mediano y uno largo. La propuesta inicial para la evaluación formal es 12 casos por tarea (cuatro por longitud: 50--100, 101--250 y 251--500 palabras) y tres generaciones por caso y modelo. Se registrará la longitud exacta; se comprobará que la entrada y el máximo de salida caben en el contexto configurado. El conteo final y la rúbrica deberán cerrarse tras el piloto y la revisión académica; las tres tareas confirmadas se conservarán en la batería. Cada caso tendrá una lista de hechos esperados y errores críticos definida antes de observar las salidas; cuando sea posible, la puntuación se realizará sin mostrar la identidad del modelo.
 
+La Tabla~\ref{tab:propuesta-tareas} resume el estado ejecutado de la batería al cierre de esta fase.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Estado de ejecución de la batería de tres tareas}
+\label{tab:propuesta-tareas}
+\begin{tabular}{|p{3.4cm}|p{4.4cm}|p{5.8cm}|}
+\hline
+\textbf{Tarea} & \textbf{Estado ejecutado} & \textbf{Evidencia / conclusión posible} \\
+\hline
+Mejora de redacción & No ejecutada sistemáticamente & Sin batería; un registro aislado de prueba manual (Anexo). Ninguna conclusión. \\
+\hline
+Señalización de entidades (NER) & No ejecutada & Ninguna. Ninguna conclusión. \\
+\hline
+Resumen de período & Ejecutada & 20 casos sintéticos por configuración. Rendimiento y finalización. \\
+\hline
+\end{tabular}
+\end{table}
+
 La evaluación de las tres tareas requiere un runner reproducible en Android que invoque el adaptador GGUF real con casos sintéticos versionados y registre cada salida sin persistirla como nota. Esta frontera es necesaria porque NER y resumen no cuentan con UI completa y las pruebas existentes con proveedor falso no miden la inferencia del modelo.
 
-El Samsung Galaxy S24 FE, con 8 GB de RAM y 128 GB de almacenamiento, será el único dispositivo de medición. Antes del piloto se registrarán la versión de Android/One UI, el parche de seguridad, el espacio libre, RAM Plus, el hash de la build instalada y el estado de batería. Calidad y latencia se medirán con la misma build \texttt{release} para todos los modelos; la memoria se perfilará en sesiones separadas con build \texttt{profile}, sin comparar sus tiempos con los de \texttt{release}. La preparación mantendrá constantes las opciones de energía, brillo y estado de carga; se evitarán actualizaciones y tareas de fondo durante las sesiones. Los modelos se instalarán y verificarán antes de las pruebas. La generación se probará con datos sintéticos y sin publicar notas.
+El Samsung Galaxy S24 FE, con 8 GB de RAM y 128 GB de almacenamiento, fue el único dispositivo de medición. Antes del piloto se registrarán la versión de Android/One UI, el parche de seguridad, el espacio libre, RAM Plus, el hash de la build instalada y el estado de batería. El protocolo diseñado contemplaba builds \texttt{release} para latencia y \texttt{profile} para memoria. La fase ejecutada utilizó únicamente builds \texttt{debug} con instrumentación de benchmark; por tanto, no existen mediciones \texttt{release} ni sesiones separadas de perfilado, y los tiempos reportados son los del sistema instrumentado. La preparación mantendrá constantes las opciones de energía, brillo y estado de carga; se evitarán actualizaciones y tareas de fondo durante las sesiones. Los modelos se instalarán y verificarán antes de las pruebas. La generación se probará con datos sintéticos y sin publicar notas.
 
 \subsection{Evaluación prevista y límites}
 
 La calidad se analizará separadamente del rendimiento y por tarea. Para cada salida se registrarán hechos conservados, omitidos y añadidos sin respaldo; cambios de negación, temporalidad o cantidades; y cumplimiento del formato solicitado. La legibilidad y el seguimiento de instrucciones se puntuarán con una escala propuesta de 0 a 2: 0 indica salida inutilizable o que incumple la instrucción; 1, salida parcialmente útil que requiere correcciones importantes; 2, salida clara y ajustada que requiere como máximo cambios menores. La definición se fijará antes de la evaluación. Estos resultados describirán únicamente las tareas sintéticas y no equivalen a validación clínica, evaluación de utilidad asistencial ni revisión profesional.
 
-El rendimiento se medirá en dos momentos. La carga se cronometrará desde la invocación de \texttt{load} hasta que el modelo quede disponible, en cinco arranques de proceso por modelo; se denominarán cargas de proceso nuevo, pues no se limpia la caché del sistema operativo. La latencia de generación se medirá desde la llamada al proveedor hasta que devuelve la respuesta completa, con el modelo ya cargado; se hará una generación de calentamiento por tarea, excluida de las métricas, y tres ejecuciones por caso. Los resultados se resumirán por modelo, tarea y longitud con mediana y rango intercuartílico.
+El rendimiento se medirá en dos momentos. La carga se cronometrará desde la invocación de \texttt{load} hasta que el modelo quede disponible, en cinco arranques de proceso por modelo; se denominarán cargas de proceso nuevo, pues no se limpia la caché del sistema operativo. La latencia de generación se medirá desde la llamada al proveedor hasta que devuelve la respuesta completa, con el modelo ya cargado; se hará una generación de calentamiento por tarea, excluida de las métricas, y tres ejecuciones por caso. Los resultados se resumirían por modelo, tarea y longitud con mediana y rango intercuartílico en el protocolo completo; la fase ejecutada reporta media, mediana y rango sobre una generación por caso (véase Metodología).
 
-La ruta actual devuelve la respuesta completa y no expone el primer token; por ello no se reportará TTFT salvo que se implemente y valide una medición en streaming. Los tokens por segundo solo se incluirán si se obtiene un conteo exacto de tokens generados; si no, se informará la latencia completa y la longitud de salida, sin estimar throughput a partir de caracteres. La memoria PSS/peak se medirá con el mismo perfilador en sesiones separadas de las pruebas de latencia. Se registrarán timeout, salida vacía o malformada, error, cierre inesperado y temperatura/estado térmico antes y después. No se inferirá energía a partir del porcentaje de batería; el consumo energético quedará fuera si no se dispone de una medición repetible por ejecución.
+El proveedor entrega la respuesta completa a su llamador, pero consume internamente el stream para registrar TTFT y recoge del runtime tokens generados y duración. TTFT usa el dato del runtime o, si falta, el tiempo observado por el cliente hasta el primer fragmento visible; tokens/s se calcula como tokens generados divididos por la duración de generación, que incluye TTFT. Se dejarán nulos los conteos y tasas cuando el runtime no proporcione tokens exactos. La memoria PSS/peak se medirá con el mismo perfilador en sesiones separadas de las pruebas de latencia. El logger debug muestrea energía neta de batería ---contador energético o integración estimada de corriente de descarga y voltaje---, temperaturas directas de CPU/SoC/GPU/NPU y utilización GPU/NPU cuando Android/vendor expongan sensores o contadores; son medidas del dispositivo/sistema, no atribuibles exclusivamente al modelo, y su disponibilidad debe validarse en el S24 FE. La descarga, verificación SHA-256 e instalación total se informan por separado de la carga nativa y de la latencia de inferencia. Se registrarán timeout, salida vacía o malformada, error, cierre inesperado y estado térmico; no se inferirá energía desde el porcentaje de batería.
 
-El aporte esperado de la investigación es una caracterización acotada y reproducible de las configuraciones efectivamente probadas, con sus compromisos y límites. No se presupone que alguna alternativa resulte viable o preferible. Tampoco se extrapolarán los resultados a datos reales, otros idiomas, dispositivos no evaluados, uso productivo o desempeño clínico. Hasta ejecutar las pruebas, la propuesta define cómo organizar la evaluación, pero no informa resultados propios ni conclusiones sobre la calidad o el rendimiento de los modelos.
+El aporte esperado de la investigación es una caracterización acotada y reproducible de las configuraciones efectivamente probadas, con sus compromisos y límites. No se presupone que alguna alternativa resulte viable o preferible. Tampoco se extrapolarán los resultados a datos reales, otros idiomas, dispositivos no evaluados, uso productivo o desempeño clínico. La propuesta definió cómo organizar la evaluación; las pruebas ejecutadas informan resultados propios de rendimiento y de finalización dentro del plazo para el resumen de período, mientras que las conclusiones sobre calidad permanecen pendientes de la anotación del corpus (véanse los capítulos de Resultados y Conclusiones).
 
 \newpage
 \section{Requisitos del Sistema}
-% Guía: requisitos funcionales y no funcionales relevantes para la
-% experimentación; distinguir requisitos de producto, protocolo y medición.
-\textit{[Pendiente de redacción.]}
+
+Los requisitos de esta memoria se dividen en tres grupos con propósitos distintos que no deben confundirse. Los requisitos de producto describen el comportamiento de Carer Record App (CRA) como aplicación académica de apoyo a la documentación clínica. Los requisitos de protocolo describen las condiciones bajo las cuales una ejecución puede considerarse comparable con otra. Los requisitos de medición describen qué magnitudes deben registrarse, con qué método y con qué limitaciones. Esta separación es necesaria porque el objeto de investigación no es CRA como producto asistencial, sino la ejecución local de modelos de lenguaje en un teléfono concreto; sin embargo, el experimento se apoya en componentes reales de CRA (el catálogo de modelos, el adaptador de inferencia, el resumen de período y la persistencia en el backend) y esos componentes imponen restricciones verificables que condicionan el diseño experimental.
+
+\subsection{Requisitos funcionales de producto}
+
+CRA es un prototipo académico desarrollado con datos sintéticos, concebido como capa de contexto clínico e integración para hospitalización y no como reemplazo de la ficha clínica electrónica \parencite{castillo2026hito4}. De su definición de producto se derivan los requisitos funcionales que el experimento reutiliza como entorno de ejecución:
+
+\begin{itemize}
+  \item \textbf{RF-P1. Gestión de pacientes e información clínica sintética.} La aplicación debe listar pacientes a cargo, consultar una hospitalización y su línea de tiempo de información relevante, con acceso gobernado por permisos configurables por institución y unidad. Para la investigación, este requisito garantiza que las entradas del resumen de período provengan del mismo modelo de datos que usa la aplicación y no de archivos ad hoc desconectados del producto.
+  \item \textbf{RF-P2. Mejora de redacción asistida y opcional.} En el flujo de notas, la asistencia de redacción es opcional: el modelo devuelve una sugerencia editable y la persona autora decide si la acepta, la corrige o la descarta. Si el modelo no está disponible o falla, el caso de uso conserva el texto escrito y permite continuar sin asistencia. Este requisito fija el contrato de degradación: ninguna medición de rendimiento puede alterar el resultado funcional de «continuar sin modelo».
+  \item \textbf{RF-P3. Resumen de período persistido y trazable.} El resumen de un intervalo temporal se genera desde fuentes autorizadas, se persiste como snapshot histórico inmutable asociado al episodio y nunca se publica automáticamente como nota clínica (decisiones ADR-021 y ADR-023). Cada resumen almacenado registra modelo, versión de prompt, intervalo, zona horaria, tipos de fuente seleccionados y conteo de elementos excluidos sin fecha. Esta trazabilidad es la que permitió verificar la persistencia de los lotes experimentales directamente en la base de datos.
+  \item \textbf{RF-P4. Autorización en el servidor.} El acceso clínico se autoriza en el servidor mediante reglas a nivel de fila (RLS) sobre el backend; un control en la interfaz no reemplaza esa autoridad. En el entorno local de experimentación, Supabase actúa como backend versionado con PostgreSQL, políticas RLS y funciones en el servidor, en coherencia con las decisiones ADR-003, ADR-005 y ADR-013.
+  \item \textbf{RF-P5. Frontera FHIR.} La aplicación no consulta directamente el servidor FHIR de demostración: la sincronización estructural y la consulta clínica autorizada pasan por una puerta de enlace propia (ADR-020, que sustituye a ADR-019; estándar FHIR en \parencite{fhirr4}). Para el experimento, esta frontera significa que el corpus sintético debe existir en el modelo interno normalizado de CRA antes de llegar al modelo de lenguaje.
+\end{itemize}
+
+\subsection{Requisitos funcionales de experimentación}
+
+Los requisitos siguientes no describen comportamiento visible para un usuario clínico, sino capacidades que el entorno debía ofrecer para que la medición fuera posible:
+
+\begin{itemize}
+  \item \textbf{RF-E1. Catálogo de configuraciones identificable.} Cada configuración evaluable debe estar registrada con identificador estable, archivo GGUF, suma de verificación SHA-256, tamaño en bytes, licencia, URL de origen y parámetros de inferencia (contexto, hilos, salida máxima). El catálogo versionado de CRA cumple esta función y es la fuente de la Tabla~\ref{tab:metodologia-modelos}.
+  \item \textbf{RF-E2. Abstracción de proveedor de síntesis.} La generación debe pasar por una interfaz común (\texttt{SynthesisProvider}) con al menos dos implementaciones: el adaptador real sobre GGUF y un proveedor falso determinista para pruebas. Esto permite comprobar la lógica de casos de uso sin inferencia nativa y sustituir el motor sin tocar los flujos de dominio.
+  \item \textbf{RF-E3. Registro opt-in de métricas por inferencia.} Debe existir un diario de benchmark activable por configuración de compilación que registre, por ejecución, latencia hasta el primer token (TTFT), duración, tokens de salida, tasa de generación, consumo energético estimado y muestras periódicas de estado del proceso y del dispositivo, sin registrar prompts, respuestas ni identificadores de pacientes. El diario se exporta fusionando los eventos del dispositivo en registros completos por ejecución.
+  \item \textbf{RF-E4. Ejecución por lotes con recuperación.} El procedimiento de medición debe poder recorrer un conjunto de casos aplicando el mismo intervalo temporal, registrar cada caso omitido con su causa y continuar el lote tras fallos transitorios, con un número acotado de reintentos que conserve el rango de fechas ya aplicado. Sin esta capacidad, cualquier interrupción (bloqueo de pantalla, caída del proceso, pérdida del túnel de red) habría invalidado series completas de medición.
+  \item \textbf{RF-E5. Verificación de persistencia como criterio de éxito.} Un caso solo se cuenta como completado si su resumen quedó persistido en el backend. La tasa de éxito reportada unifica, por tanto, inferencia terminada y persistencia verificada, y no solo «la interfaz mostró una respuesta».
+\end{itemize}
+
+\subsection{Requisitos no funcionales}
+
+\begin{itemize}
+  \item \textbf{RNF-1. Plazo de inferencia de producción.} La síntesis de período tiene un plazo de producción de 3 minutos sin modificar. Los intentos que lo exceden se registran como timeout y el caso se omite; este plazo es parte del contrato evaluado y no una variable a ajustar por corrida. Las extensiones de plazo usadas en las corridas exploratorias Q2 corresponden a una bandera exclusiva de builds de benchmark, con prueba de regresión del valor por defecto, y no alteran el plazo de producción.
+  \item \textbf{RNF-2. Presupuesto de salida.} La salida máxima es de 1024 tokens, con contexto de 8192 tokens y cuatro hilos de inferencia para todas las variantes de la matriz (ADR-025 y ADR-026). Las salidas que agotan el presupuesto sin cerrar la respuesta se clasifican como salida incompleta y habilitan reintento.
+  \item \textbf{RNF-3. Reproducibilidad de configuración.} Toda corrida debe declarar dispositivo, versión de Android, build, runtime, cuantización, parámetros y condiciones de ejecución. Ninguna comparación es válida si alguna de estas dimensiones cambió sin registro.
+  \item \textbf{RNF-4. Privacidad por diseño en la evidencia.} Ni el diario de métricas ni los artefactos exportados para este escrito contienen datos clínicos reales; las entradas son sintéticas y los resúmenes generados se tratan con el mismo cuidado formal que si lo fueran. La clave con privilegios de servidor no debe existir en el cliente ni versionarse.
+  \item \textbf{RNF-5. Degradación segura.} Si el modelo no está instalado, falla al cargar o agota el plazo, la aplicación conserva el flujo manual. La terminación del proceso por el sistema operativo durante la carga de un modelo se trata como fallo de la configuración, no como éxito parcial.
+\end{itemize}
+
+\subsection{Restricciones y criterios de aceptación}
+
+Las restricciones principales son: un único dispositivo (Samsung Galaxy S24 FE de 8 GB de RAM y 128 GB de almacenamiento), datos exclusivamente sintéticos, runtime único (\texttt{llamadart} 0.28.0 sobre llama.cpp 1.1.1) y cuantización común Q4\_K\_M en la matriz principal (ADR-026). La restricción de dispositivo único simplifica la comparación interna pero prohíbe extrapolar a otros equipos; la de cuantización común controla un factor, pero ---como se advierte en el alcance--- no iguala arquitectura, parámetros ni tamaño de pesos entre modelos.
+
+Se considera que una configuración «completa un caso» cuando su inferencia termina dentro del plazo vigente para esa corrida, la respuesta no excede el presupuesto de salida sin cierre y el resumen queda persistido en la base de datos. Se considera que una corrida es válida cuando todos los casos intentados quedaron registrados como éxito, error clasificado u omisión documentada, sin pérdidas silenciosas de casos. El cumplimiento de estos criterios es lo que separa los resultados de rendimiento reportados en el Capítulo de Resultados de una simple colección de tiempos observados en pantalla.
 
 \newpage
 \section{Diseño de Arquitectura del Sistema}
-% Guía: arquitectura de CRA y del entorno experimental; separar app,
-% backend, fuente sintética, runtime local y componentes de medición.
-\textit{[Pendiente de redacción.]}
+
+\subsection{Vista general}
+
+CRA sigue una arquitectura por dominios con separación entre datos, dominio y presentación: la presentación no accede directamente al backend ni al motor de inferencia, sino a través de repositorios y proveedores de las capas de dominio. El código fuente se organiza en dominios funcionales ---autenticación, pacientes, instituciones y usuarios, eventos clínicos, notas de contexto, demostración e integración FHIR, entrega de turno, resumen de período e IA en el dispositivo--- y en servicios transversales de red, tema y utilidades. La Figura~\ref{fig:arquitectura} muestra el flujo de fuentes, generación, persistencia y medición, y la Tabla~\ref{tab:arquitectura-componentes} resume cada componente con su responsabilidad y su relación con el experimento.
+
+\begin{figure}[H]
+\centering
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=1.0cm and 0.7cm, box/.style={draw,rounded corners,align=center,inner sep=4pt}, arr/.style={-{Stealth},thick}]
+\node[box] (fh) {Fuentes FHIR\\sintéticas};
+\node[box,right=of fh] (gw) {Puerta de enlace\\y modelo interno};
+\node[box,right=of gw] (rs) {Resumen de período\\(controlador)};
+\node[box,below=of rs] (prov) {SynthesisProvider};
+\node[box,below=of prov] (ad) {Adaptador GGUF\\llamadart / llama.cpp};
+\node[box,left=of ad] (mod) {Modelo en el\\dispositivo};
+\node[box,right=of ad] (sb) {Supabase local\\persistencia (RLS)};
+\node[box,below=of ad] (log) {Registrador\\de benchmark};
+\node[box,right=of log] (exp) {Exportación Node\\runs.jsonl};
+\draw[arr] (fh)--(gw);
+\draw[arr] (gw)--(rs);
+\draw[arr] (rs)--(prov);
+\draw[arr] (prov)--(ad);
+\draw[arr] (ad)--(mod);
+\draw[arr] (ad) to[bend left=12] (sb);
+\draw[arr] (ad)--(log);
+\draw[arr] (log)--(exp);
+\end{tikzpicture}%
+}
+\caption{Arquitectura de CRA y flujo de medición del resumen de período}
+\label{fig:arquitectura}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Componentes principales de CRA relevantes para la investigación}
+\label{tab:arquitectura-componentes}
+\begin{tabular}{|p{3.4cm}|p{5.2cm}|p{5.2cm}|}
+\hline
+\textbf{Componente} & \textbf{Responsabilidad} & \textbf{Relevancia experimental} \\
+\hline
+Dominio \texttt{on\_device\_ai} & Catálogo e instalación de modelos, proveedor de síntesis, ASR local, políticas de generación & Contiene el adaptador GGUF medido y el registro de benchmark \\
+\hline
+Dominio \texttt{period\_summary} & Generación, persistencia y consulta del resumen de período & Flujo ejecutado por los lotes de medición \\
+\hline
+Dominio \texttt{fhir\_record} & Sincronización estructural y consulta clínica autorizada & Frontera que normaliza las fuentes del corpus sintético \\
+\hline
+Backend Supabase & PostgreSQL, autenticación, políticas RLS y funciones de servidor & Persiste los resúmenes generados; verifica éxitos \\
+\hline
+Cliente Flutter & Interfaz, orquestación por proveedores de estado y navegación por dominio & Superficie de ejecución de los casos; no es la autoridad de autorización \\
+\hline
+Scripts locales & Exportación del diario de benchmark y herramientas de lote & Reproducibilidad: exportan sin prompts ni respuestas \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Módulo de IA en el dispositivo}
+
+El dominio \texttt{on\_device\_ai} concentra la capacidad de inteligencia artificial local y sigue la decisión ADR-018 de módulo compartido. Su interfaz de dominio, \texttt{SynthesisProvider}, expone operaciones de síntesis a los casos de uso sin revelar el motor concreto. Existen dos implementaciones principales: un proveedor falso determinista, usado por las pruebas automatizadas para comprobar estados, errores y reintentos sin inferencia nativa, y el adaptador real GGUF descrito a continuación. Esta dualidad es importante metodológicamente: las pruebas con el proveedor falso validan la lógica de aplicación, pero no aportan evidencia alguna sobre latencia o calidad del modelo real, distinción que se mantuvo durante todo el trabajo.
+
+El adaptador real, \texttt{LlamaGgufSynthesisProvider}, carga el archivo GGUF indicado por el catálogo mediante \texttt{llamadart} 0.28.0 (llama.cpp 1.1.1), con contexto de 8192 tokens, cuatro hilos y salida máxima de 1024 tokens \parencite{llamacpp,ggufspec}. Consume la respuesta en transmisión progresiva (streaming) para registrar el instante del primer fragmento y recoge del runtime los conteos de tokens y la duración de generación; el texto completo se entrega al llamador solo al terminar. Dos banderas de compilación controlan comportamientos experimentales sin tocar el código de producción: la habilitación del razonamiento visible, desactivada por defecto, y el registro detallado de depuración del runtime, también desactivado por defecto. El diagnóstico de la corrida Q2 con razonamiento (Sección de Resultados) se apoyó en esta segunda bandera, que permite observar la plantilla de chat aplicada y el parseo de la salida sin modificar el contrato del proveedor.
+
+\subsection{Catálogo, instalación y activación de modelos}
+
+Los modelos disponibles se describen en un catálogo JSON versionado con cinco entradas: las cuatro de la matriz Q4\_K\_M congelada (ADR-026) y una quinta exploratoria UD-Q2\_K\_XL agregada para las corridas piloto. Cada entrada declara identificador, runtime y versión, idioma, licencia, URL de origen, nombre de archivo, SHA-256, tamaño, nombre visible, cuantización, arquitectura y parámetros de inferencia. Un manifiesto separado fija los parámetros comunes del motor. La instalación verifica el tamaño y la suma SHA-256 antes de declarar el modelo utilizable, y el modelo activo se persiste en el almacenamiento privado de la aplicación.
+
+Un detalle operativo relevante para la reproducibilidad es que los lotes automatizados no cambian el modelo activo: este debe seleccionarse previamente en la interfaz y quedan registrados el identificador y la suma de verificación en cada ejecución del diario, de modo que cualquier discrepancia entre el modelo visible y el medido es detectable a posteriori en los datos.
+
+\subsection{Flujo del resumen de período}
+
+El resumen de período (ADR-021, con salida factual según ADR-023) se genera a partir de las fuentes clínicas autorizadas de una hospitalización dentro de un intervalo temporal con zona horaria explícita. La política de generación reserva el presupuesto de salida dentro del contexto efectivo y clasifica los casos sin fecha, que se excluyen y se contabilizan. El resultado se persiste como copia inmutable (snapshot) con modelo, versión de prompt, tipos de fuente seleccionados y marcas temporales; la autorización de lectura se resuelve en el servidor mediante políticas a nivel de fila, de modo que la interfaz nunca es la autoridad de acceso.
+
+Para el experimento, este flujo aportó tres propiedades esenciales: entradas homogéneas (mismos tipos de fuente y mismo intervalo para todos los modelos), una definición operativa de éxito (persistencia verificada) y trazabilidad completa de cada resumen generado (modelo y prompt versionados), que luego permitió reconstruir el corpus de anotación directamente desde la base de datos.
+
+\subsection{Instrumentación de benchmark}
+
+La medición se apoya en un registrador opt-in, activo solo en compilaciones de benchmark \texttt{debug}, que escribe eventos en el almacenamiento privado de la aplicación: inicio de ejecución con metadatos de configuración, muestras periódicas (memoria del proceso, memoria disponible, tiempo de CPU, temperatura y nivel de batería) y cierre con métricas finales y código de error cuando corresponde. El diario no contiene texto de entrada ni de salida.
+
+La exportación, implementada en un script Node del repositorio (\texttt{scripts/llm-benchmark.mjs}), lee el diario mediante \texttt{adb exec-out} sin copiar archivos intermedios, pliega los eventos por identificador de ejecución en registros completos y los anexa al archivo de evidencia sin duplicar identificadores; las ejecuciones interrumpidas se actualizan cuando su evento de cierre llega en una exportación posterior. Esta lógica de plegado es también la razón por la que los registros crudos no deben mezclarse manualmente en el archivo de evidencia: una exportación posterior fallaría o duplicaría corridas. Durante el cierre de este trabajo, el diario de evidencia se reconstruyó precisamente con esta lógica oficial, incorporando las corridas exploratorias Q2 como registros plegados completos.
+
+\subsection{Entornos de compilación y separación de mediciones}
+
+Las definiciones de compilación de Flutter separan los propósitos de medición: las compilaciones \texttt{debug} habilitan el diario de benchmark y las banderas experimentales; las de \texttt{release} representan el comportamiento de producto; y las de perfil (\texttt{profile}) se reservan para memoria. Por protocolo, los tiempos de latencia medidos con instrumentación activa no se comparan con tiempos sin instrumentación, y la memoria del proceso (PSS) debe medirse en sesiones separadas de las de latencia, con un único método de perfilado elegido de antemano. Como se declara en Metodología, las sesiones separadas de memoria y las mediciones de carga cronometradas no se ejecutaron en esta fase; el diario sí acumuló muestras de memoria del proceso durante las corridas de latencia, que se tratan como contexto y no como medición de pico.
+
+\subsection{Delimitación de flujos: clínico, de generación, de persistencia y de revisión}
+
+El carácter multidisciplinario de este trabajo ---ingeniería telemática e informática clínica--- obliga a distinguir cuatro flujos que la ejecución local de un modelo no fusiona. El \emph{flujo clínico} recorre la hospitalización (admisión, eventos, evolución, entrega de turno): sus participantes son la persona autora de una nota, quien la revisa y quien la recibe en el traspaso, y su riesgo dominante es que el contexto se pierda, se atribuya mal o llegue tarde. El \emph{flujo de generación local} produce un borrador o un resumen en el teléfono sin enviar el texto a un proveedor externo de generación. El \emph{flujo de persistencia} sincroniza el resultado confirmado con el backend, donde rigen la autorización por políticas de acceso y la trazabilidad por episodio. El \emph{flujo de revisión humana} decide si un texto asistido se acepta, se corrige o se descarta; en CRA este paso es explícito y el modelo nunca publica por sí solo.
+
+Esta distinción importa porque el impacto de un error de salida depende del flujo donde se consume. Omitir un hecho relevante degrada la continuidad del traspaso; alterar una negación (indicar ausencia de un síntoma que sí está registrado, o viceversa) puede inducir una lectura clínica opuesta; modificar una cantidad, una unidad o un tiempo cambia el significado asistencial del texto. Por ello la evaluación de calidad prevista clasifica por separado omisiones, afirmaciones sin respaldo y errores semánticos de negación, tiempo, cantidad y unidad, en lugar de reducir la salida a una nota global de fluidez. Del mismo modo, la ventaja telemática de la inferencia local es acotada y debe enunciarse con precisión: se evita la llamada de red al proveedor de generación y los datos de inferencia permanecen en el dispositivo, pero no se evitan la sincronización y persistencia en el backend, la descarga y actualización de modelos de cientos de megabytes, ni la administración del dispositivo. La propia experiencia experimental lo evidenció: el lote dependió de un túnel ADB hacia el backend local, cuya caída interrumpió la operación hasta restaurarlo. «Inferencia local» no equivale, por tanto, a operación integral sin conectividad, sino a una frontera de generación con implicancias de privacidad y disponibilidad distintas en cada flujo.
+
+\subsection{Decisiones de arquitectura vigentes}
+
+La Tabla~\ref{tab:arquitectura-adr} resume las decisiones que estructuran el experimento. Ninguna de ellas acredita por sí misma cumplimiento productivo ni calidad clínica; describen la organización adoptada y delimitan qué puede afirmarse con la evidencia disponible.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Decisiones de arquitectura que enmarcan la investigación}
+\label{tab:arquitectura-adr}
+\begin{tabular}{|p{2.2cm}|p{6.0cm}|p{5.8cm}|}
+\hline
+\textbf{ADR} & \textbf{Decisión} & \textbf{Consecuencia para este estudio} \\
+\hline
+ADR-017 & Síntesis local con modelo en el dispositivo & El motor evaluado es local; no hay inferencia en la nube \\
+\hline
+ADR-018 & Módulo de IA en el dispositivo compartido & Interfaz única de síntesis para mejora de notas y resumen \\
+\hline
+ADR-020 & Sincronización FHIR y consulta autorizada por puerta de enlace & El corpus sintético llega normalizado por la frontera FHIR \\
+\hline
+ADR-021 / ADR-023 & Resumen de período persistido, salida factual & Contrato de persistencia y trazabilidad usado como criterio de éxito \\
+\hline
+ADR-025 & Ventana de contexto y registro local de benchmark & Diario opt-in sin contenido clínico; parámetros comunes fijados \\
+\hline
+ADR-026 & Matriz LLM común Q4\_K\_M & Cuatro variantes comparables en cuantización; Q2 queda fuera como exploratorio \\
+\hline
+\end{tabular}
+\end{table}
+
+En síntesis, la arquitectura separa con claridad el producto de su instrumentación experimental: el mismo adaptador que asiste la redacción de notas en la aplicación es el que genera los resúmenes medidos, y el diario de benchmark observa sin alterar el contrato funcional. Esta separación permite que las mediciones describan el comportamiento real del sistema en el teléfono, con la salvedad declarada de que la instrumentación estuvo activa durante las corridas.
 
 \newpage
 \section{Metodología}
-% Guía: pregunta, hipótesis, modelos, runtime, cuantización, dispositivos,
-% corpus sintético, tareas, métricas, condiciones, repeticiones y análisis.
-\textit{[Pendiente de redacción.]}
+
+\subsection{Pregunta, alcance empírico y expectativas}
+
+La pregunta de investigación (Sección de Introducción) se operacionalizó en esta fase como una caracterización de rendimiento y de finalización dentro del plazo por configuración: ¿qué configuraciones completan casos de resumen de período dentro del plazo vigente en el Samsung Galaxy S24 FE, con qué latencia y consumo observable, y qué ocurre al variar la cuantización y el razonamiento visible? La dimensión de calidad quedó deliberadamente separada: se exportó el corpus completo de salidas para su anotación posterior, pero al cierre de las corridas esa anotación no se había ejecutado, por lo que ningún resultado de este capítulo afirma calidad comparada.
+
+No se registró una hipótesis formal previa a las corridas ni una fuente fechada que permita afirmar expectativas prerregistradas. Las expectativas mencionadas en el diseño (que las variantes de 1,7B cabrían en el plazo y las de 3B presentarían mayor riesgo de timeout; que Q2 reduciría tamaño a cambio de posible degradación de calidad) se tratan en esta memoria como supuestos exploratorios reconstruidos a posteriori, no como hipótesis sometidas a contraste. Dado que las corridas de Q2 se ejecutaron después de las Q4, sus resultados se interpretan como exploratorios y no como contraste de una hipótesis prerregistrada. Esta distinción se mantiene en todo el análisis: lo observado en Q2 genera conclusiones descriptivas sobre su configuración, no confirmaciones de hipótesis formuladas antes de medir.
+
+\subsection{Dispositivo y entorno de software}
+
+El único dispositivo de medición fue un Samsung Galaxy S24 FE (SM-S721B, 8 GB de RAM, 128 GB de almacenamiento), con Android 17 (API 37), parche de seguridad 2026-10-05 y build de sistema \texttt{CP2A.260605.016.S721BXXUFEZJ6}. La aplicación se ejecutó en compilaciones \texttt{debug} con el registrador de benchmark activado (\texttt{CRA\_LLM\_BENCHMARK=true}). El backend fue la instancia local de Supabase (PostgreSQL con políticas RLS) en el mismo entorno de desarrollo, accesible desde el teléfono mediante un túnel ADB inverso al puerto local del servicio; la caída de este túnel durante las corridas se restauró y se documentó como incidencia operativa. Durante la matriz Q4 se elevó además el tiempo de espera de pantalla a 2 horas, restaurado a 10 minutos al terminar la corrida. El teléfono permaneció conectado a carga durante las corridas exploratorias Q2 y no durante la totalidad de la matriz Q4, donde se registraron episodios de batería baja con bloqueos de pantalla; las condiciones exactas de batería y temperatura por ejecución quedaron consignadas en las muestras del diario, pero no fueron controladas experimentalmente (véase la declaración de experimentación faltante al final de esta sección).
+
+\subsection{Configuraciones evaluadas}
+
+La matriz principal siguió la decisión ADR-026: cuatro variantes con cuantización Q4\_K\_M, runtime común \texttt{llamadart} 0.28.0 sobre llama.cpp 1.1.1, contexto de 8192 tokens, cuatro hilos y salida máxima de 1024 tokens. Las corridas exploratorias agregaron una quinta configuración del mismo modelo base Qwen3 1.7B con cuantización UD-Q2\_K\_XL, ejecutada en dos modos (razonamiento visible activado y desactivado). La Tabla~\ref{tab:metodologia-modelos} resume las cinco configuraciones registradas en el catálogo versionado.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Configuraciones de modelos registradas en el catálogo}
+\label{tab:metodologia-modelos}
+\begin{tabular}{|p{3.6cm}|p{1.8cm}|p{2.2cm}|p{3.4cm}|p{2.6cm}|}
+\hline
+\textbf{Identificador} & \textbf{Parámetros} & \textbf{Cuantización} & \textbf{Tamaño aprox.} & \textbf{Licencia} \\
+\hline
+\texttt{qwen3-1.7b-instruct-q4\_k\_m} & 1,7B & Q4\_K\_M & 1,11 GB & Apache-2.0 \\
+\hline
+\texttt{lfm3-1.7b-q4\_k\_m} & 1,7B & Q4\_K\_M & 1,10 GB & LFM Open v1.0 \\
+\hline
+\texttt{llama-3.2-3b-instruct-q4\_k\_m} & 3B & Q4\_K\_M & 2,02 GB & Llama 3.2 Community \\
+\hline
+\texttt{nanbeige4.3-3b-q4\_k\_m} & 3B & Q4\_K\_M & 2,79 GB & Apache-2.0 \\
+\hline
+\texttt{qwen3-1.7b-ud-q2\_k\_xl} & 1,7B & UD-Q2\_K\_XL & 0,80 GB & Apache-2.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+La quinta configuración no forma parte de la matriz congelada: se incorporó como piloto exploratorio con su propia entrada de catálogo, suma de verificación real y el mismo presupuesto de contexto y salida, manteniendo intactas las cuatro entradas de producción. Las fichas técnicas y repositorios de origen de cada modelo registrados en el catálogo son \parencite{qwen3card,lfm3card,llamacard,nanbeigecard}. Su archivo (en el caso Q2) se transfirió al dispositivo por ADB y se copió al almacenamiento privado de la aplicación, verificando su identidad antes de activar el modelo en la interfaz. Todas las configuraciones comparten runtime, hilos y límites de tokens; difieren en arquitectura, tamaño de pesos y, en el caso Q2, en cuantización, por lo que las diferencias observadas se atribuyen a la configuración completa y no a un único factor aislado salvo cuando el diseño lo aísla (Q2 con y sin razonamiento).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Corridas ejecutadas: orden, banderas y condiciones registradas}
+\label{tab:metodologia-corridas}
+\begin{tabular}{|p{2.6cm}|p{3.2cm}|p{4.6cm}|p{1.6cm}|p{2.4cm}|}
+\hline
+\textbf{Fecha (2026)} & \textbf{Configuración} & \textbf{Build y banderas} & \textbf{Plazo} & \textbf{Carga del teléfono} \\
+\hline
+15--16 dic. & Qwen3 Q4\_K\_M & \texttt{debug}, \texttt{CRA\_LLM\_BENCHMARK=true} & 3 min & Sin cargador (episodios de batería baja) \\
+\hline
+16 dic. & LFM3 Q4\_K\_M & Ídem & 3 min & Sin cargador \\
+\hline
+16 dic. & Llama 3.2 Q4\_K\_M & Ídem & 3 min & Sin cargador \\
+\hline
+16 dic. & Nanbeige 4.3 Q4\_K\_M & Ídem & 3 min & Detenida tras 2 intentos \\
+\hline
+16 dic. 20:19--22:18 UTC & Qwen3 UD-Q2\_K\_XL + razonamiento & \texttt{+CRA\_LLM\_REASONING=true}, \texttt{+CRA\_LLM\_BENCHMARK\_TIMEOUT\_MINUTES=10} & 10 min & Cargando \\
+\hline
+16 dic. (noche) & Diagnóstico Q2 (1 caso) & \texttt{+CRA\_LLM\_DEBUG\_LOGGING=true} & --- & --- \\
+\hline
+17 dic. 00:02--02:51 UTC & Qwen3 UD-Q2\_K\_XL sin razonamiento & \texttt{TIMEOUT=10}, sin \texttt{REASONING} & 10 min & Cargando \\
+\hline
+\end{tabular}
+\end{table}
+
+No se registraron la versión de One UI, RAM Plus, espacio libre, hash de la APK ni el commit del código; tampoco parámetros de muestreo adicionales más allá de la temperatura 0,2 declarada por el adaptador. Esta memoria no los inventa: su ausencia se declara como límite de reproducibilidad fina, junto con la procedencia de las sumas SHA-256 completas y los comandos exactos, que se entregan en el Anexo.
+
+\subsection{Tareas y corpus sintético}
+
+La batería formal definida para esta investigación comprende tres tareas ---mejora de redacción de notas, señalización de entidades (NER) y resumen de período---, todas con entradas sintéticas en español y hechos de referencia definidos antes de observar las salidas. En la fase ejecutada solo se corrió de forma sistemática la tarea de resumen de período, que es la única con resultados en este escrito; la mejora de redacción no se ejecutó sistemáticamente ---consta un único registro aislado de prueba manual, documentado en el Anexo, que no forma parte de la batería--- y NER no se ejecutó (Tabla~\ref{tab:propuesta-tareas}). Esta es una brecha explícita respecto del protocolo completo y se retoma en las Conclusiones como trabajo experimental faltante, junto con el resto de elementos declarados al final de la sección.
+
+Para el resumen de período se utilizaron los 20 pacientes sintéticos del entorno local, con el mismo intervalo común del 11 al 22 de octubre de 2026 en zona horaria \texttt{America/Santiago} para todas las corridas. Las fuentes seleccionadas fueron Condition, DiagnosticReport, MedicationRequest, Observation, Procedure y notas de contexto, con versión de prompt \texttt{period-summary-v4}. Los prompts renderizados quedaron muy por debajo del presupuesto de contexto (en el orden de 3 a 4 mil tokens según el caso), de modo que la restricción activa durante las corridas fue el plazo de tiempo y no la ventana de contexto. La Tabla~\ref{tab:metodologia-corpus} caracteriza el corpus ejecutado en tokens de entrada registrados por el runtime. Los prompts de resumen se situaron entre 2.877 y 3.982 tokens según configuración y caso, muy por debajo de la ventana de 8192; en consecuencia, la restricción activa durante las corridas fue el plazo de tiempo y no el contexto.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Caracterización del corpus ejecutado: tokens de entrada por configuración (ejecuciones exitosas)}
+\label{tab:metodologia-corpus}
+\begin{tabular}{|p{4.6cm}|p{2.2cm}|p{4.6cm}|p{3.2cm}|}
+\hline
+\textbf{Configuración} & \textbf{Éxitos (n)} & \textbf{Prompt tokens (min--mediana--max)} & \textbf{Salida tokens (max)} \\
+\hline
+Qwen3 Q4\_K\_M & 20 & 3.303--3.864--3.982 & 283 \\
+\hline
+LFM3 Q4\_K\_M & 20 & 2.877--3.371--3.474 & 1.023 \\
+\hline
+Llama 3.2 Q4\_K\_M & 9 & 2.901--3.284--3.373 & 405 \\
+\hline
+Q2 con razonamiento & 18 & 3.299--3.855--3.880 & 247 \\
+\hline
+Q2 sin razonamiento & 17 & 3.303--3.858--3.895 & 281 \\
+\hline
+\end{tabular}
+\end{table}
+
+No se emplearon datos clínicos reales en ninguna corrida. El número de eventos por caso y su distribución por tipo de fuente no se exportaron como tabla en esta fase; esta caracterización se limita a los tokens de entrada registrados en el diario, y su ausencia se declara como límite de reproducibilidad fina del corpus.
+
+\subsection{Métricas y definiciones}
+
+Por cada inferencia, el diario registra metadatos de configuración (modelo y suma de verificación, contexto, runtime, hilos, propósito, versión de prompt y salida máxima) y las métricas siguientes:
+
+\begin{itemize}
+  \item \textbf{Duración total:} tiempo desde el inicio de la síntesis hasta la respuesta completa o el error.
+  \item \textbf{TTFT (tiempo hasta el primer token):} tiempo hasta el primer fragmento visible, obtenido del runtime o del flujo consumido por el adaptador.
+  \item \textbf{Tokens de salida y caracteres de salida:} conteo generado por el runtime y longitud del texto resultante.
+  \item \textbf{Tasa de generación (tokens/s):} tokens de salida sobre la duración de generación que incluye el TTFT; se reporta por ejecución y se promedia por configuración.
+  \item \textbf{Energía consumida (mWh):} estimación por integración de corriente y voltaje de batería cuando existe lectura útil, o por contador energético del sistema cuando está disponible. Describe el consumo del dispositivo durante la ejecución, no un consumo atribuible exclusivamente al modelo, y varios registros carecen de lectura válida.
+  \item \textbf{Resultado y código de error:} éxito, o clasificación del fallo (\texttt{synthesis\_timeout}, \texttt{synthesis\_incomplete\_output}, \texttt{synthesis\_cancelled}, \texttt{process\_terminated}).
+\end{itemize}
+
+Las muestras periódicas del proceso (memoria PSS, memoria disponible, CPU, batería) acompañan a cada ejecución en el diario, pero esta fase no ejecutó las sesiones separadas de perfilado de memoria ni la medición cronometrada de carga de modelo del protocolo completo; en consecuencia, este escrito no reporta memoria pico comparable entre modelos ni tiempos de carga, y los valores de energía se interpretan como contexto del dispositivo.
+
+\subsection{Procedimiento de ejecución por lotes}
+
+Cada corrida recorrió los casos sintéticos a través de la interfaz de la aplicación con el intervalo ya aplicado, usando automatización de interfaz sobre el dispositivo como orquestador del lote. El procedimiento registró cada intento, admitió reintentos automáticos acotados (máximo dos) solo para fallos transitorios conservando el rango de fechas, y con el modo de omisión de fallos continuó con el siguiente caso tras un fallo definitivo, dejando el caso como omitido documentado. La persistencia se verificó a posteriori en la base de datos contando las filas nuevas por modelo en la ventana de cada corrida, con una fila por caso exitoso.
+
+La Tabla~\ref{tab:metodologia-corridas} resume el orden, las banderas exactas y las condiciones registradas de cada corrida. La matriz Q4\_K\_M se ejecutó con el plazo de producción de 3 minutos y \texttt{max\_tokens=1024} sin modificar. Las corridas Q2 usaron compilaciones de benchmark con el plazo extendido a 10 minutos mediante una bandera exclusiva de benchmark ---el plazo de producción permanece intacto en código y está cubierto por una prueba de regresión--- porque el objetivo exploratorio era completar los casos para medir su costo real, no redefinir el contrato de producto. La corrida Q2 con razonamiento activó además la bandera de razonamiento visible; la corrida Q2 sin razonamiento la desactivó, manteniendo idénticos modelo, casos e intervalo. Tras constatar que el texto de razonamiento no se capturaba, se ejecutó una corrida diagnóstica adicional con registro detallado del runtime sobre un caso, cuyo resultado (la plantilla Qwen3 del GGUF Q2\_K\_XL no emite etiquetas de pensamiento al habilitarse el razonamiento) se reporta en Resultados.
+
+\subsection{Análisis}
+
+Los resultados se resumen por configuración con número de intentos, éxitos, fallos dominantes y, sobre las ejecuciones exitosas, mínimo, media y máximo de TTFT, duración, tokens de salida y tasa de generación. Se reportan media y mediana junto con el rango mínimo--máximo en las tablas principales. La mediana se incluye porque las muestras son pequeñas y una sola corrida por caso no permite asumir normalidad; aun así, ambos estadísticos describen subconjuntos observados (véanse el sesgo del superviviente y la censura por plazo en Resultados) y no sustentan pruebas de significancia. No se aplicaron pruebas de significancia: con una sola generación por caso y sin repeticiones, cualquier contraste inferencial carecería de base. Las comparaciones entre configuraciones se formulan como diferencias descriptivas sobre el mismo dispositivo, el mismo intervalo y el mismo corpus.
+
+\subsection{Experimentación faltante y amenazas a la validez}
+
+Para que el alcance de las afirmaciones sea explícito, se declara la experimentación que el protocolo completo contempla y que esta fase **no** ejecutó:
+
+\begin{itemize}
+  \item \textbf{Repeticiones y orden:} no hubo repeticiones por caso ni orden aleatorizado o alternado entre modelos; cada configuración recorrió los casos una sola vez, con reintentos solo ante fallos. Sin repeticiones no puede estimarse la variabilidad entre ejecuciones ni separarse el efecto del modelo del efecto del orden (calentamiento, throttling térmico, estado de carga).
+  \item \textbf{Control térmico y de batería:} las condiciones de batería, temperatura, carga y ajustes de pantalla no se fijaron por protocolo. Hubo episodios de batería baja y bloqueos de pantalla que interrumpieron lotes, y las corridas Q2 se ejecutaron con el teléfono cargando, condición distinta de parte de la matriz Q4.
+  \item \textbf{Calidad de las salidas:} la anotación manual del corpus exportado (87 resúmenes) no se ejecutó. Por tanto, no existen en este escrito mediciones de cobertura de hechos, omisiones, afirmaciones añadidas, errores semánticos, orden temporal conservado ni rúbrica de claridad, y ninguna conclusión de calidad comparada entre configuraciones está respaldada todavía.
+  \item \textbf{Otras tareas:} la batería de mejora de redacción y la de NER no se ejecutaron sistemáticamente (una sola ejecución aislada de mejora de notas consta en el diario; NER, ninguna). Los resultados se limitan al resumen de período.
+  \item \textbf{Memoria y carga:} no se ejecutaron sesiones separadas de perfilado PSS/memoria pico, ni la medición cronometrada de carga del modelo, ni la descarga e instalación con verificación cronometrada como variables del estudio.
+  \item \textbf{Energía:} la energía reportada es una estimación del dispositivo con disponibilidad parcial; no se validó un método reproducible de energía neta atribuible a cada configuración.
+  \item \textbf{Casos incompletos:} las corridas Q2 quedaron incompletas (18/20 y 17/20) por fallos de la automatización de interfaz y bloqueos del teléfono. Los casos ausentes no constituyen una submuestra aleatoria, por lo que las estadísticas Q2 describen subconjuntos observados.
+  \item \textbf{Instrumentación:} todas las corridas usaron compilaciones \texttt{debug} con el registrador activo. Aunque el registrador está diseñado para no alterar el contrato funcional, su sobrecarga no se midió, y los tiempos son los del sistema instrumentado, no los de una build de producto.
+\end{itemize}
+
+Estas limitaciones no invalidan las mediciones de finalización dentro del plazo y de latencia como descripción de lo ejecutado, pero delimitan el tipo de afirmación admisible: caracterización descriptiva de un piloto técnico en un único dispositivo, no resultados del protocolo formal ni evidencia clínica.
 
 \newpage
 \section{Resultados}
-% Guía: presentar solo resultados obtenidos y trazables. Separar calidad
-% de rendimiento; incluir tablas, figuras, dispersión y límites.
-\textit{[Pendiente de redacción.]}
+
+\subsection{Matriz principal Q4\_K\_M}
+
+La Tabla~\ref{tab:resultados-matriz} resume la corrida de la matriz congelada sobre los 20 casos sintéticos, con el plazo de producción de 3 minutos y \texttt{max\_tokens=1024}. Dos configuraciones completaron la totalidad de los casos: Qwen3 1.7B (20/20) y Liquid LFM3 1.7B (20/20, con cinco reintentos por salida incompleta recuperados automáticamente). Llama 3.2 3B completó 9 de 20 casos; el fallo dominante fue el timeout de producción (42 intentos), coherente con su TTFT típico de 90--122 s frente al plazo de 180 s. Nanbeige 4.3 3B no completó ningún intento: el primero agotó el plazo y el segundo terminó con la terminación del proceso durante la carga del modelo. La corrida se interrumpió tras dos intentos, sin evaluar los 20 casos; por tanto, el resultado demuestra indisponibilidad en esta ejecución, no un rendimiento comparable de 0/20 frente a las demás configuraciones, y la detención anticipada se declara como decisión posterior no contemplada en el procedimiento común.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Resumen de período por configuración Q4\_K\_M (plazo de producción de 3 min). TTFT como mínimo--máximo (media; mediana).}
+\label{tab:resultados-matriz}
+\begin{tabular}{|p{3.0cm}|p{1.4cm}|p{1.5cm}|p{1.3cm}|p{2.9cm}|p{2.3cm}|p{2.3cm}|}
+\hline
+\textbf{Modelo} & \textbf{Intentos} & \textbf{Éxitos} & \textbf{n métricas} & \textbf{TTFT s} & \textbf{Duración s (media; mediana)} & \textbf{Salida tokens (media; mediana)} \\
+\hline
+Qwen3 1.7B & 21 & 20/20 & 20 & 62--91 (79; 82) & 99; 103 & 183; 185 \\
+\hline
+Liquid LFM3 1.7B & 26 & 20/20 & 20 & 32--55 (45; 45) & 98; 104 & 755; 778 \\
+\hline
+Llama 3.2 3B & 54 & 9/20 & 9 & 90--122 (104; 102) & 155; 162 & 323; 309 \\
+\hline
+Nanbeige 4.3 3B & 2 & 0 completados* & 0 & --- & --- & --- \\
+\hline
+\end{tabular}
+\end{table}
+
+\textit{Nota:} Las medias y medianas de TTFT, duración y tokens se calcularon solo sobre ejecuciones exitosas. En Llama 3.2 corresponden a 9 de 20 casos y no representan el conjunto completo (sesgo del superviviente; los timeouts están censurados a los 180 s); en las corridas Q2 corresponden a subconjuntos observados de 18 y 17 casos con ausentes no aleatorios. El diario no registra identificadores de paciente, por lo que no es posible un análisis pareado por caso entre configuraciones: las comparaciones son entre conjuntos observados, no estrictamente pareadas. *Nanbeige: corrida detenida tras dos intentos, sin evaluar los 20 casos (véase el texto).
+
+Las tasas globales de generación (tokens de salida sobre duración total, que incluye el TTFT) fueron, en media: Qwen3 1,85 tokens/s (rango 1,11--2,68), LFM3 7,71 (5,85--10,30), Llama 3.2 2,09 (1,70--2,50, solo exitosos), Q2 con razonamiento 0,62 (0,30--0,92) y Q2 sin razonamiento 0,63 (0,34--1,16). La tasa posterior al primer token (tokens de salida sobre duración sin TTFT), que aproxima la velocidad una vez producido el primer token, fue en media: Qwen3 9,20 tokens/s, LFM3 14,29, Llama 3.2 6,36 (solo exitosos), Q2 con razonamiento 6,48 y Q2 sin razonamiento 7,18.
+
+Las diferencias entre las dos configuraciones que completan el lote son de perfil, no solo de velocidad. LFM3 genera mucho más rápido y con menor TTFT, pero sus salidas son unas cuatro veces más largas (755 tokens de media frente a 183) y cinco intentos iniciales agotaron el presupuesto de salida sin cerrar la respuesta, recuperados vía reintento clasificado como \texttt{synthesis\_incomplete\_output}. Qwen3, en cambio, produce respuestas cortas y estables dentro del plazo. Sin la evaluación de calidad del corpus anotado no es posible afirmar cuál de los dos perfiles es preferible para la tarea: una salida más larga y rápida puede conservar más hechos o puede introducir más contenido no sustentado, y esa pregunta solo la responde la anotación pendiente.
+
+Los nueve casos confirmados y los once omitidos por timeout de Llama 3.2, con al menos un intento \texttt{synthesis\_timeout} registrado en el diario para cada omitido, se listan nominalmente en el Anexo (Material complementario). La persistencia se verificó en la base de datos con 20, 20 y 9 filas del intervalo para Qwen3, LFM3 y Llama respectivamente. La Figura~\ref{fig:resultados-finalizacion} muestra la finalización de casos por configuración y la Figura~\ref{fig:resultados-ttft} el TTFT medio con su rango y la duración media sobre las ejecuciones exitosas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/resultados-finalizacion.png}
+\caption{Finalización de casos por configuración (de 20). Nanbeige: corrida detenida tras dos intentos, sin evaluar los 20 casos; el tramo rayado no equivale a 20 fallos evaluados. Fuente: diario de benchmark (\texttt{runs.jsonl}).}
+\label{fig:resultados-finalizacion}
+\end{figure}
+
+\subsection{Incidencias de operación}
+
+Las corridas no transcurrieron en condiciones ideales. El teléfono se bloqueó repetidamente por batería baja sin cargador (llegó al 22\,\%), el túnel ADB inverso hacia el backend local cayó en dos ocasiones provocando sesión inválida hasta su restauración, y los sensores GPU/NPU/SoC no estuvieron disponibles en el dispositivo, por lo que la energía solo existe como estimación por integración de corriente/voltaje cuando hay lectura útil. Estas incidencias están registradas porque afectan a la interpretación: explican parte de los reintentos y de las interrupciones (en particular la terminación de proceso de Nanbeige durante la carga) y refuerzan que las corridas constituyen un piloto, no el protocolo formal con condiciones controladas.
+
+\subsection{Corrida exploratoria Q2 con razonamiento}
+
+Con la quinta configuración (UD-Q2\_K\_XL) se ejecutó una corrida piloto con razonamiento visible activado y plazo extendido de benchmark de 10 minutos, manteniendo el mismo intervalo y corpus. La Tabla~\ref{tab:resultados-q2raz} contrasta esta corrida con el baseline Q4\_K\_M sin razonamiento. Se completaron 18 de 20 casos; dos casos (Javier López y Mercedes Alvarado) quedaron omitidos por una cancelación en el primer intento y la ausencia del estado de error reintentable en la interfaz durante el reintento. Ningún caso cupo en el plazo de producción de 3 minutos (duración mínima de 260 s): el plazo extendido fue lo que permitió completar el lote, y así se declara explícitamente para no confundir esta corrida con la matriz de producción.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Corrida exploratoria Q2 con razonamiento frente al baseline Q4\_K\_M}
+\label{tab:resultados-q2raz}
+\begin{tabular}{|p{4.6cm}|p{4.6cm}|p{4.6cm}|}
+\hline
+\textbf{Métrica} & \textbf{Q2 + razonamiento (n=18)} & \textbf{Q4\_K\_M sin razonamiento (n=20)} \\
+\hline
+TTFT s (min--max, media) & 229--286 (266) & 62--91 (79) \\
+\hline
+Duración s (min--max, media) & 260--321 (294) & 80--123 (99) \\
+\hline
+Salida (tokens, min--max, media) & 90--247 (180) & 95--283 (183) \\
+\hline
+tokens/s (media) & 0,62 & 1,85 \\
+\hline
+\end{tabular}
+\end{table}
+
+El texto del razonamiento no se capturó en esta corrida: el contenido de pensamiento llegó vacío pese a habilitar la opción. El diagnóstico posterior, con una compilación instrumentada con registro detallado del runtime, confirmó la causa: la plantilla de chat de Qwen3 incluida en el GGUF UD-Q2\_K\_XL solo renderiza un bloque inicial vacío entre etiquetas de pensamiento cuando el razonamiento se desactiva; con el razonamiento activado no emite etiquetas de pensamiento y la salida consiste únicamente en tokens de respuesta (en el caso de prueba diagnóstico, 160 tokens con cero caracteres de razonamiento), pese a un TTFT del orden de 268 s indicativo de procesamiento interno previo a la respuesta. Es decir, la cuantización agresiva pierde la capacidad de seguir el formato de salida del razonamiento visible en este runtime, y el esfuerzo de captura en interfaz no tiene material que capturar. La persistencia de esta corrida se verificó con 18 filas nuevas en la base de datos.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/resultados-ttft.png}
+\caption{TTFT medio (círculo y etiqueta), rango mínimo--máximo (barra) y duración media (rombo) por configuración, sobre ejecuciones exitosas. *Llama 3.2: n=9 exitosos de 20 casos (sesgo del superviviente; no comparable directamente con modelos sobre 20 casos). Fuente: diario de benchmark (\texttt{runs.jsonl}).}
+\label{fig:resultados-ttft}
+\end{figure}
+
+\subsection{Corrida exploratoria Q2 sin razonamiento}
+
+Para aislar el efecto de la cuantización del posible overhead del razonamiento, se repitió la corrida Q2 con el razonamiento desactivado por defecto, en las mismas condiciones de plazo extendido, corpus e intervalo. Se completaron 17 de 20 casos; Benjamín Arancibia, Hernán Cifuentes y Mercedes Alvarado no se completaron por fallos repetidos de la navegación automatizada y bloqueos del teléfono, tras los cuales el lote se reanudó con la lista de procesados hasta completar los 17 casos con persistencia verificada. La Tabla~\ref{tab:resultados-q2sinraz} presenta la comparación en medias.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Corrida exploratoria Q2 sin razonamiento frente a Q2 con razonamiento y al baseline Q4\_K\_M}
+\label{tab:resultados-q2sinraz}
+\begin{tabular}{|p{4.6cm}|p{3.0cm}|p{3.0cm}|p{3.0cm}|}
+\hline
+\textbf{Métrica} & \textbf{Q2 sin razonamiento (n=17)} & \textbf{Q2 + razonamiento (n=18)} & \textbf{Q4\_K\_M (n=20)} \\
+\hline
+TTFT s (min--max, media) & 172--261 (236) & 229--286 (266) & 62--91 (79) \\
+\hline
+Duración s (min--max, media) & 185--286 (259) & 260--321 (294) & 80--123 (99) \\
+\hline
+Salida (tokens, min--max, media) & 90--281 (161) & 90--247 (180) & 95--283 (183) \\
+\hline
+tokens/s (media) & 0,63 & 0,62 & 1,85 \\
+\hline
+\end{tabular}
+\end{table}
+
+El hallazgo central de esta comparación es que el TTFT alto se mantiene prácticamente igual sin razonamiento: 236 s de media frente a 266 s con razonamiento, una diferencia de 30 s, mientras ambos valores se sitúan unas tres veces por encima del baseline Q4\_K\_M (79 s). La duración total sigue el mismo patrón (259 s frente a 294 s; ningún caso cupo en el plazo de producción de 3 minutos, con mínimo de 185 s). En términos relativos, Q2 sin razonamiento respecto de Q4\_K\_M presenta un TTFT medio 2,97 veces mayor y una duración media 2,61 veces mayor, con una tasa de generación de 0,63 frente a 1,85 tokens/s. El patrón observado es consistente con un costo dominante de la configuración UD-Q2\_K\_XL en esta ruta de inferencia, pero no permite aislarlo causalmente: las corridas difirieron en fecha, estado de carga (Q2 con el teléfono cargando; parte de la matriz Q4 sin cargador), subconjunto de casos y orden de ejecución, y la corrida con la bandera de razonamiento habilitada no produjo texto de pensamiento externalizado. En consecuencia, el contraste verifica el efecto de la bandera configurada ---236 s de TTFT medio sin razonamiento frente a 266 s con la opción habilitada--- y no la presencia o ausencia de un razonamiento interno efectivamente ejecutado; la decodificación de pesos de $\sim$2,5 bits por peso se plantea como hipótesis explicativa, no como mecanismo demostrado.
+
+\subsection{Energía, memoria y disponibilidad de métricas}
+
+Las cifras de energía por configuración se trasladan al Anexo (Material complementario) como contexto, con método, n y estado de carga por corrida (Qwen3 Q4\_K\_M: 95 mWh, n=17; LFM3: 155 mWh, n=20; Llama 3.2: 221 mWh, n=8; Q2 sin razonamiento: 311 mWh, n=17, ejecutada con el teléfono cargando), y no forman parte de la tabla principal ni se usan para comparar configuraciones. Deben leerse con cautela: describen el consumo del dispositivo completo durante la ejecución ---incluyendo sistema, pantalla e instrumentación---, no un consumo atribuible solo al modelo; la disponibilidad de lectura varió por corrida; y la corrida Q2 sin razonamiento se ejecutó con el teléfono cargando, condición que puede distorsionar la integración de corriente de batería. Por ello la energía se reporta como contexto y no se usa como criterio de selección entre configuraciones. Las muestras de memoria del proceso acumuladas en el diario tampoco constituyen una medición de pico comparable: la sesión separada de perfilado prevista en el protocolo no se ejecutó.
+
+\subsection{Calidad de las salidas: estado del corpus}
+
+Todos los resúmenes generados por las corridas anteriores quedaron exportados en un corpus único de 87 fichas para anotación manual: 23 de Qwen3 Q4\_K\_M (incluidas tres filas previas de pruebas manuales con ventanas de noviembre), 20 de LFM3, 9 de Llama 3.2, 18 de Q2 con razonamiento y 17 de Q2 sin razonamiento, cada una con modelo, paciente sintético, ventana, versión de prompt, tipos de fuente y contenido. La anotación de estas fichas ---cobertura de hechos esperados, omisiones, afirmaciones añadidas sin respaldo, errores semánticos de negación/tiempo/cantidad/unidad, orden temporal conservado y rúbrica de claridad de 0 a 2--- no se había ejecutado al momento de redactar este capítulo. En consecuencia, **este escrito no presenta resultados de calidad comparada entre configuraciones**: lo que sigue en las Conclusiones descansa exclusivamente en la finalización dentro del plazo, la latencia, los tokens y la disponibilidad de salida, y la selección de modelo según calidad queda explícitamente pendiente de esa anotación.
+
+El procedimiento de anotación previsto, para protegerlo contra sesgo, exige construir antes de abrir las salidas una hoja independiente de hechos esperados derivada solo de las fuentes sintéticas de cada caso, y anotar después sin conocer la configuración de cada ficha. La cohorte de análisis principal debe comprender los 84 resúmenes experimentales (20 de Qwen3, 20 de LFM3, 9 de Llama 3.2, 18 de Q2 con razonamiento y 17 de Q2 sin razonamiento) y excluir las tres filas manuales de Qwen3 de noviembre, analizables solo como sensibilidad. Hasta completar ese procedimiento, ninguna puntuación de calidad debe reportarse.
+
+\subsection{Discusión}
+
+Los resultados permiten discutir tres relaciones que la literatura revisada en el Estado del Arte plantea de forma general y que aquí se observan en un sistema concreto. La primera es el dominio del TTFT en la latencia total. En todas las configuraciones medidas, el tiempo hasta el primer token representa una fracción mayoritaria o sustancial de la duración según la configuración: 79 de 99 s en Qwen3 Q4\_K\_M (80\,\%), 236 de 259 s en Q2 sin razonamiento (91\,\%), 266 de 294 s en Q2 con razonamiento (91\,\%) y 45 de 98 s en LFM3 (46\,\%, el caso menos dominado por el TTFT debido a su salida mucho más larga). Como los prompts de resumen se situaron en el orden de 3 a 4 mil tokens, el procesamiento inicial de la entrada domina el costo antes de que exista salida visible, lo que es coherente con lo reportado para inferencia móvil con contextos largos \parencite{liu2025m2llm,qu2025mobileedge}. La consecuencia práctica es que optimizar solo la velocidad de decodificación ---la cifra de tokens/s que suele encabezar las comparaciones--- mejora poco la experiencia total cuando el TTFT ya consumió la mayor parte del plazo: en LFM3, su ventaja en tasa global (7,71 frente a 1,85 tokens/s) y en tasa posterior al TTFT (14,29 frente a 9,20 tokens/s) apenas se traduce en duración total menor (98 s frente a 99 s) porque genera cuatro veces más tokens. Evaluar configuraciones móviles por una única métrica de velocidad induciría a error en esta tarea, como advierte la revisión sobre evaluación conjunta de calidad y eficiencia \parencite{chen2026ondevicesurvey,croxford2025pdsqi}.
+
+La segunda relación es el costo de la compresión agresiva en una ruta de inferencia dada. La literatura de compresión suele presentar la reducción de bits por peso como una ganancia de tamaño y, potencialmente, de velocidad \parencite{dritsas2026compression,hildebrand2026compression}; en este sistema ocurrió lo contrario en latencia: UD-Q2\_K\_XL, con un 28\,\% menos de bytes que Q4\_K\_M para el mismo modelo, fue unas tres veces más lenta en TTFT y duración, con y sin razonamiento. Este resultado no refuta la literatura en general ---el efecto de una cuantización depende del kernel de descompresión, del backend y del hardware--- pero sí muestra que el tamaño del archivo no es un predictor válido de la latencia en el teléfono, y que cualquier afirmación sobre cuantización debe medirse en la ruta concreta de ejecución, como se hizo aquí. La pérdida adicional observada en Q2 ---la imposibilidad de externalizar razonamiento en etiquetas--- refuerza la misma advertencia desde el lado del formato de salida: comprimir también puede degradar conductas de formato que la medición de tokens no captura y que solo emergen al inspeccionar el comportamiento del modelo, como se hizo con el diagnóstico de plantilla.
+
+La tercera relación es la interacción entre presupuesto de salida y conducta del modelo. Con un máximo común de 1024 tokens, LFM3 agotó el presupuesto en cinco intentos iniciales (salidas de hasta 1023 tokens en las ejecuciones exitosas) mientras Qwen3 y Q2 quedaron muy por debajo (medias de 161 a 183 tokens). Esto sugiere que el presupuesto no es un parámetro neutral del experimento: castiga diferencialmente a modelos verbosos y puede convertir una característica de estilo en fallos por no finalizar dentro del plazo. Las evaluaciones de resumen clínico revisadas insisten en medir cobertura y sustentación por separado de la fluidez \parencite{asgari2025safetysummary,croxford2025pdsqi,dehkordi2025highlights}; ese mismo principio se aplica aquí al presupuesto, y es otra razón por la que la anotación pendiente puede cambiar la interpretación de los resultados de rendimiento: si las salidas largas de LFM3 conservan más hechos sin añadir contenido no sustentado, su perfil podría ser preferible pese a sus reintentos; si introducen material no respaldado, su ventaja de velocidad carece de valor para la tarea.
+
+Finalmente, los resultados obtenidos en un único dispositivo con instrumentación \texttt{debug} activa deben leerse como una caracterización del sistema completo CRA-teléfono-runtime, no como propiedades aisladas de cada modelo. La sobrecarga de la instrumentación no fue medida, las condiciones térmicas y de batería no se controlaron, y la energía disponible es una estimación parcial del dispositivo. nada de lo anterior invalida las comparaciones descriptivas entre configuraciones ejecutadas en el mismo teléfono, con el mismo intervalo, el mismo corpus y el mismo runtime, aunque no bajo condiciones idénticas de carga, fecha ni subconjunto de casos, por lo que las diferencias deben leerse como asociadas a la configuración completa y no como efectos causales aislados; estas advertencias delimitan su generalización: a otro teléfono, a otro runtime, a datos reales o a una build de producto, las cifras deberán medirse de nuevo.
 
 \newpage
 \section{Conclusiones}
-% Guía: responder la pregunta, sintetizar evidencia, declarar límites y
-% proponer trabajo futuro. No afirmar eficacia clínica ni producción.
-\textit{[Pendiente de redacción.]}
+
+\subsection{Respuesta a la pregunta de investigación}
+
+La pregunta que orientó este trabajo fue qué configuraciones de modelos de lenguaje de tamaño reducido, ejecutadas localmente en el Samsung Galaxy S24 FE, ofrecen un equilibrio viable entre calidad de salida, latencia, uso de memoria y consumo energético para tareas sintéticas de documentación clínica en CRA. Con la evidencia efectivamente obtenida, la respuesta es necesariamente parcial y se declara como tal: las dimensiones de rendimiento y de finalización dentro del plazo quedaron caracterizadas experimentalmente para el resumen de período, mientras que la dimensión de calidad quedó preparada (corpus exportado de 87 resúmenes con trazabilidad completa) pero no evaluada, y las dimensiones de memoria pico y energía atribuible no pudieron medirse con métodos comparables en esta fase.
+
+Dentro del plazo de producción de 3 minutos, solo dos de las cuatro configuraciones de la matriz Q4\_K\_M completaron la totalidad de los 20 casos de resumen de período en el dispositivo: Qwen3 1.7B, con salidas cortas (183 tokens de media) y TTFT medio de 79 s, y Liquid LFM3 1.7B, con TTFT medio de 45 s y 7,71 tokens/s, pero con salidas unas cuatro veces más largas (755 tokens de media) y cinco reintentos por agotar el presupuesto de salida. Llama 3.2 3B excedió el plazo en 11 de 20 casos por TTFT alto y Nanbeige 4.3 3B no completó ningún intento y su corrida se interrumpió tras dos intentos sin evaluar los 20 casos, por lo que no puede compararse como 0/20: para descartar los modelos de 3B en esta tarea se requiere diagnosticar la carga de Nanbeige o ejecutar un número de intentos definido de antemano; con la evidencia actual solo cabe afirmar la indisponibilidad observada en esa ejecución y el incumplimiento del plazo de Llama 3.2 en 11 de 20 casos efectivamente evaluados. la evidencia de rendimiento sola no declara un ganador, porque el perfil «rápido y verboso» de LFM3 y el perfil «moderado y contenido» de Qwen3 pueden diferir precisamente en cobertura, omisiones y contenido no sustentado, que son las magnitudes que la anotación debe aportar.
+
+Las corridas exploratorias con cuantización UD-Q2\_K\_XL muestran que reducir el tamaño de pesos a $\sim$2,5 bits por peso no se tradujo en viabilidad en este dispositivo: con un plazo extendido a 10 minutos solo para benchmark, las duraciones medias fueron de 294 s con razonamiento visible y 259 s sin él, y ningún caso cupo en el plazo de producción de 3 minutos. El contraste entre modos mostró una diferencia de TTFT de 30 s asociada a la bandera de razonamiento, sin verificar texto de pensamiento externalizado, por lo que el grueso del costo se asocia descriptivamente a la configuración Q2 en este runtime sin aislarlo causalmente (fecha, carga y subconjunto difieren entre corridas); el diagnóstico de plantilla explicó además por qué el razonamiento visible no entrega texto trazable en esta cuantización. La recomendación práctica es mantener Q4\_K\_M como línea de producción y de comparación, y reservar Q2 como referencia exploratoria de lo que la compresión agresiva cuesta en latencia en esta ruta de inferencia.
+
+\subsection{Aporte}
+
+El aporte de este trabajo es una caracterización acotada y reproducible de configuraciones reales de inferencia local en un teléfono concreto, con su cadena completa de evidencia: catálogo versionado con sumas de verificación, diario de métricas sin contenido clínico exportado con la lógica oficial de plegado, persistencia verificada en el backend por corrida y corpus de salidas listo para anotación. A ello se suma un hallazgo diagnóstico concreto y reutilizable ---la plantilla del GGUF Q2\_K\_XL no externaliza razonamiento al habilitarse--- y una delimitación honesta de lo no medido. El trabajo no propone un modelo clínicamente seguro ni generaliza a otros dispositivos, y sus resultados describen exclusivamente tareas sintéticas en español sobre un único equipo.
+
+\subsection{Limitaciones}
+
+Las limitaciones ya declaradas en Metodología condicionan cada conclusión. Se ejecutó una sola generación por caso, sin repeticiones ni orden aleatorizado, por lo que las medias describen esta muestra y no estiman variabilidad entre ejecuciones; las condiciones térmicas y de batería no se controlaron y hubo interrupciones operativas (bloqueos, caída del túnel de red) que quedaron documentadas; las corridas Q2 quedaron incompletas con ausentes no aleatorios; la energía es una estimación del dispositivo con disponibilidad parcial y una corrida realizada con el teléfono cargando; la memoria pico y los tiempos de carga no se midieron en sesiones separadas; todas las corridas usaron compilaciones \texttt{debug} instrumentadas; y, de manera decisiva para la pregunta de investigación, la calidad de las salidas no fue anotada. Además, solo una de las tres tareas de la batería formal ---el resumen de período--- tiene resultados; la mejora de redacción, tarea principal conectada con CRA, no se ejecutó sistemáticamente (un único registro aislado de prueba manual consta en el Anexo y no forma parte de la batería), y la señalización de entidades no se ejecutó.
+
+\subsection{Trabajo futuro}
+
+El trabajo experimental faltante, en orden de prioridad para cerrar la pregunta de investigación, es el siguiente:
+
+\begin{enumerate}
+  \item \textbf{Anotación del corpus existente.} Completar la rúbrica sobre las 87 fichas exportadas (idealmente sin conocer el modelo durante la puntuación de cada ficha) para obtener cobertura, omisiones, afirmaciones sin respaldo, errores semánticos y orden temporal por configuración. Este paso no requiere nuevas corridas y es el que puede inclinar la elección entre Qwen3 y LFM3 Q4\_K\_M.
+  \item \textbf{Repeticiones con control.} Ejecutar al menos tres generaciones por caso y modelo, con orden alternado entre configuraciones, una generación de calentamiento excluida, y condiciones fijadas de batería (rango de carga definido, sin cargador durante la medición), temperatura (espera hasta estado térmico normal entre sesiones), brillo, modo avión y tareas de fondo desactivadas, registrando el estado antes y después de cada bloque.
+  \item \textbf{Completar los casos ausentes.} Reejecutar los casos no completados de las corridas Q2 (3 sin razonamiento y, si se mantiene esa comparación, los 2 con razonamiento) para cerrar los conjuntos a 20 o declarar formalmente los subconjuntos como alcance.
+  \item \textbf{Baterías de las otras dos tareas.} Ejecutar la batería de mejora de redacción de notas (tarea principal) y la de señalización de entidades con sus métricas propias ---cobertura de hechos y rúbrica 0--2 para la primera; validez de JSON, offsets y precisión/recall/F1 de coincidencia exacta para la segunda--- con hechos de referencia definidos antes de observar las salidas.
+  \item \textbf{Memoria, carga y energía.} Medir tiempos de carga en arranques de proceso nuevo, memoria PSS/pico en sesiones separadas con un único perfilador elegido de antemano, y validar un método reproducible de energía neta antes de reportarla como resultado comparable.
+  \item \textbf{Compilación y conteo.} Instalar la cadena LaTeX/Biber, compilar el documento completo, verificar referencias citadas contra la bibliografía auditada y ajustar la extensión al conteo de páginas exigido.
+\end{enumerate}
+
+Solo tras ejecutar estos pasos podrá afirmarse el «equilibrio» que la pregunta de investigación enuncia, en lugar de la caracterización de rendimiento ---sólida dentro de sus límites--- que este escrito presenta.
 
 % =====================================================================
 % REFERENCIAS
@@ -717,7 +1181,36 @@ El aporte esperado de la investigación es una caracterización acotada y reprod
 \newpage
 \begin{appendices}
 \section{Material complementario}
-\textit{[Pendiente: instrumentos, configuraciones, tablas extensas, guiones de prueba u otro material que no corresponda al cuerpo.]}
+
+Este anexo reúne el inventario de artefactos que respaldan las mediciones del cuerpo del documento, para permitir su reproducción sin acceder al código fuente. El diario de evidencia exportado (\texttt{memoria/evidencia/llm-benchmark/runs.jsonl}) contiene 171 registros plegados de ejecución ---149 de resumen de período, 90 de ellos exitosos--- con metadatos de configuración y métricas por inferencia, sin prompts, respuestas ni identificadores de pacientes. La revisión comparativa de las corridas, con las tablas de fallos y los casos confirmados y omitidos por modelo, se conserva en \texttt{memoria/evidencia/llm-benchmark/RESUMEN-COMPARATIVO.md}.
+
+El corpus de salidas para anotación manual está compuesto por \texttt{memoria/evidencia/llm-benchmark/resumenes/resumenes-export.jsonl} (87 registros con modelo, paciente sintético, ventana temporal, zona horaria, versión de prompt, tipos de fuente seleccionados, excluidos sin fecha y contenido) y su representación legible \texttt{memoria/evidencia/llm-benchmark/resumenes/resumenes-anotacion.md}, con una ficha por resumen y la lista de verificación de la rúbrica en blanco, pendiente de completar por la persona anotadora.
+
+Los comandos de reproducción principales son la exportación del diario desde el dispositivo (\texttt{pnpm llm:benchmark:export --device <serial>}, que exige un Galaxy S24 FE y pliega los eventos sin duplicar) y su suite de pruebas (\texttt{pnpm llm:benchmark:test}). Las compilaciones experimentales de la aplicación se generaron con Flutter en modo \texttt{debug} y las banderas de benchmark, plazo extendido y razonamiento descritas en Metodología; el plazo de producción de 3 minutos y el presupuesto de 1024 tokens permanecen intactos en código cuando esas banderas no se entregan.
+
+Las sumas SHA-256 completas de los archivos GGUF evaluados, según el catálogo versionado, son: Qwen3-1.7B-Q4\_K\_M (1.107.409.472 bytes), \texttt{b139949c5bd74937\allowbreak ad8ed8c8cf3d9ffb\allowbreak 1e99c866c823204d\allowbreak c42c0d91fa181897}; Liquid LFM3-1.7B-Q4\_K\_M (1.099.627.808 bytes), \texttt{3793e1e6e2266919\allowbreak d6e015287221b411\allowbreak 00175a98eddaba92\allowbreak e111aed3b05c93c4}; Llama-3.2-3B-Instruct-Q4\_K\_M (2.019.377.600 bytes), \texttt{6c99cc00ae910f6a\allowbreak 532a80022cb4bc19\allowbreak 39094527a089c292\allowbreak 94b841c0bd87f74d}; Nanbeige4.3-3B-Q4\_K\_M (2.793.675.360 bytes), \texttt{13e6af49c47760a4\allowbreak f05cb438ca6d0828\allowbreak ff351f937e9f3fd7\allowbreak 8ae87a54b23c67d8}; Qwen3-1.7B-UD-Q2\_K\_XL (797.866.560 bytes), \texttt{4a76542930ebab92\allowbreak 4832e9fe5d197012\allowbreak 2564c026411162ee\allowbreak 48a4d503b1a16f5f}. Los comandos esenciales de reproducción fueron, desde la raíz del repositorio:
+
+\begin{verbatim}
+fvm flutter build apk --debug \
+  --dart-define=SUPABASE_URL=http://127.0.0.1:54321 \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=<clave-publicable-local> \
+  --dart-define=CRA_LLM_BENCHMARK=true \
+  --dart-define=CRA_LLM_BENCHMARK_TIMEOUT_MINUTES=10
+adb -s <serial> install -r app-debug.apk
+adb -s <serial> reverse tcp:54321 tcp:54321
+pnpm llm:benchmark:export --device <serial>
+pnpm llm:benchmark:test
+\end{verbatim}
+
+Para la corrida con razonamiento se agregó \texttt{--dart-define=CRA\_LLM\_REASONING=true} y para el diagnóstico \texttt{--dart-define=CRA\_LLM\_DEBUG\_LOGGING=true}; el modelo Q2 se transfirió con \texttt{adb push} a \texttt{/data/local/tmp/} y copia al almacenamiento privado de la aplicación con \texttt{run-as}, activándolo en la interfaz antes del lote.
+
+La energía estimada de contexto por corrida exitosa fue: Qwen3 Q4\_K\_M 95 mWh de media (n=17 de 20, sin cargador, con registros sin lectura válida), LFM3 Q4\_K\_M 155 mWh (n=20, sin cargador), Llama 3.2 Q4\_K\_M 221 mWh (n=8 de 9, sin cargador) y Q2 sin razonamiento 311 mWh (n=17, con el teléfono cargando, condición que compromete la integración de corriente de batería). El método fue la integración estimada de corriente y voltaje del diario opt-in; son valores del dispositivo completo, no atribuibles a cada modelo, y no se usan para comparar configuraciones.
+
+El único registro de mejora de redacción en el diario corresponde a una prueba manual aislada del 15 de diciembre de 2026 (23:19 UTC aprox.), con Qwen3-1.7B Q4\_K\_M, duración de 3,8 s y salida de 161 caracteres, sin conteo de tokens de entrada registrado (\texttt{prompt\_tokens} nulo). No forma parte de la batería formal de mejora de notas y no sustenta ninguna conclusión de esa tarea.
+
+Casos de Llama 3.2 en la matriz Q4\_K\_M: confirmados y persistidos (9) ---Héctor Vega, Facundo Valdés, Joaquín Salinas, Lucía Paredes, Karina Pino, Nicolás Leiva, Leonardo Jara, Olivia Carrasco y Mariana Bustos---; omitidos por timeout (11) ---Catalina Sepúlveda, Amalia Riquelme, Camila Núñez, Gabriela Orellana, Diego Mardones, Javier López, Isidora Figueroa, Elisa Contreras, Hernán Cifuentes, Benjamín Arancibia y Mercedes Alvarado---, cada uno con al menos un intento \texttt{synthesis\_timeout} en el diario.
+
+Como ángulos de verificación adicionales quedan registrados en el diario los eventos de carga de modelo y las muestras periódicas de proceso y batería de cada ejecución, útiles para una futura sesión separada de memoria y energía conforme al protocolo declarado como faltante en el Capítulo de Metodología.
 \end{appendices}
 
 \end{document}
