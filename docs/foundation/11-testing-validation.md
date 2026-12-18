@@ -4,7 +4,7 @@
 
 La validación debe producir evidencia proporcionada al riesgo del prototipo, especialmente en autorización, privacidad, transformación clínica e idempotencia. No demuestra seguridad o eficacia clínica productiva. Una prueba automatizada confirma un contrato bajo condiciones conocidas; no reemplaza revisión jurídica, clínica, de usabilidad o seguridad independiente.
 
-La suite y los registros de ejecución del baseline son evidencia histórica, no el estado actual; el enmascaramiento de RUT dejó de ser requisito cuando se eliminó su consulta y presentación. El workflow observado levanta Supabase, reconstruye la base, ejecuta lint y pgTAP y luego valida Flutter (`.github/workflows/verify.yml:19-35`). La ingesta FHIR, UI NER y outbox continúan pendientes. El MVP de resumen histórico (ADR-021/022) tiene pruebas automatizadas de DB, dominio, repositorio, controlador, UI y ruta; los patrones estructurales no prueban calidad semántica. La inspección manual de red y el benchmark/inferencia nativa siguen pendientes. Hay evidencia parcial actual de audio/ASR, borrado básico y síntesis local, detallada más abajo.
+La suite y los registros de ejecución del baseline son evidencia histórica, no el estado actual; el enmascaramiento de RUT dejó de ser requisito cuando se eliminó su consulta y presentación. El workflow observado levanta Supabase, reconstruye la base, ejecuta lint y pgTAP y luego valida Flutter (`.github/workflows/verify.yml:19-35`). La ingesta FHIR, UI NER y outbox continúan pendientes. El MVP de resumen histórico (ADR-021/022) tiene pruebas automatizadas de DB, dominio, repositorio, controlador, UI y ruta; los patrones estructurales no prueban calidad semántica. Existe instrumentación opt-in para registrar recursos del S24 FE por inferencia, pero las corridas nativas y sus resultados siguen pendientes. La inspección manual de red también sigue pendiente. Hay evidencia parcial actual de audio/ASR, borrado básico y síntesis local, detallada más abajo.
 
 ## Principios
 
@@ -64,6 +64,37 @@ No se ejecutaron DB, Edge, HAPI, descarga de modelos ni inferencia nativa; la pr
 El gate `CRA_SUMMARY_EVALUATION=0 pnpm app:test --no-pub` pasó con 176 pruebas aprobadas y una omitida por requerir inferencia nativa, cubriendo `period_summary`, `on_device_ai/data`, `context_note` (`synthesis_usecases` y `note_assistance_controller_test`), pantallas de `fhir_record`, límites de arquitectura, rutas de permisos y pantallas de pacientes. La prueba directa `synthesis_prompts_test.dart` pasó 2/2; se informa aparte y no se suma, pues puede solaparse con la selección. `app:analyze --no-pub` pasó sin issues y `app:format:check` pasó con 164 archivos y 0 cambios. Una primera invocación apuntó a una ruta inexistente `assistance_controller_test.dart`; corregida a `note_assistance_controller_test.dart`, el gate pasó. Fue un error de invocación, no un fallo de código.
 
 Después de registrar este gate, `docs:format:check`, `docs:lint` y `git diff --check` pasaron. No se ejecutaron Edge, DB, HAPI, modelos, inferencia ni la suite completa. El gate verifica contratos y presentación, no calidad médica ni una garantía general de `period-summary-v4`; los snapshots anteriores permanecen intactos.
+
+## Instrumentación de benchmark LLM en Android
+
+ADR-025 configura las cuatro variantes del catálogo con `context_size=8192`, `max_tokens=1024` y cuatro hilos; ADR-026 las fija en cuantización Q4_K_M. Para el resumen, la política deja hasta 7136 tokens teóricos de prompt cuando el engine aplica ese contexto y conserva el margen de 32. La cuantización común controla una variable, pero no iguala arquitectura, número de parámetros ni tamaño de los pesos. El incremento de contexto no garantiza que quepa una hospitalización completa ni habilita truncamiento, y la carga de memoria debe medirse por separado en cada modelo.
+
+El logger se activa solo en builds Android debug para el Galaxy S24 FE mediante:
+
+```sh
+pnpm app:run -- -d <serial-del-S24-FE> --dart-define=CRA_LLM_BENCHMARK=true
+```
+
+Con la app abierta, cada llamada a `LlamaGgufSynthesisProvider.synthesize` y cada descarga/carga explícita del modelo generan eventos de inicio, muestras cada segundo y cierre. El diario reside en el sandbox privado de Android (`files/llm-benchmark/events.jsonl`); el logger rechaza builds no debug y dispositivos que no sean `SM-S721`. Mide PSS del proceso, RAM disponible/total, CPU acumulada y porcentaje de CPU del proceso relativo a un core, temperatura de batería, nivel/carga, estado térmico de Android, tokens de entrada/salida cuando los expone el runtime, TTFT, duración de generación y tokens/s. También registra energía neta de batería si hay un contador o una lectura de corriente/voltaje útil; temperaturas directas de zonas CPU/SoC, GPU y NPU, y utilización GPU/NPU cuando sysfs/devfreq está accesible. Cada sensor/acelerador incluye estado de disponibilidad y fuente. Las operaciones de modelo separan duración de transferencia, verificación e instalación total, y tiempo de carga nativa. La primera muestra se toma al comenzar y se conserva una muestra final.
+
+`battery_temperature_c` es la temperatura de batería; no sustituye las lecturas directas CPU/SoC/GPU/NPU. `thermal_status` informa el estado térmico del sistema, no grados. `energy_consumed_mwh` representa consumo neto de batería del dispositivo (contador directo o integración estimada de corriente de descarga y voltaje), no energía atribuible solo a CRA; el nivel porcentual no se convierte a energía. TTFT y tokens de salida usan `LlamaGenerationUsage` cuando está disponible; si el runtime no expone TTFT, se etiqueta la medición de pared hasta el primer fragmento visible. Tokens/s se calcula como tokens de salida divididos por la duración de generación e incluye TTFT. Si no se dispone de conteo real, sensor o contador, se guarda `null` con estado/fuente no disponible en vez de inferir un valor. Android/vendor puede restringir zonas térmicas y estadísticas devfreq. No se registran prompts, respuestas, IDs de paciente/episodio ni texto clínico. La descarga excluye la verificación SHA-256, que se registra aparte; la carga incluye el `setModel` nativo. El diario escribe cada muestra para conservar corridas interrumpidas; energía y tiempos parciales se reconstruyen cuando las muestras durables permiten hacerlo. Esta instrumentación forma parte de las condiciones del piloto y debe declararse junto con la variante debug.
+
+Después de las corridas, exportar y acumular los registros en la evidencia de la memoria:
+
+```sh
+pnpm llm:benchmark:export -- --device <serial-del-S24-FE>
+```
+
+El exportador comprueba que el dispositivo sea Galaxy S24 FE, transforma los eventos en un JSONL por inferencia u operación de modelo y guarda/actualiza `memoria/evidencia/llm-benchmark/runs.jsonl` sin duplicar `run_id`. Una operación sin evento de cierre queda marcada `interrupted` con las muestras durables; energía y tiempo parcial de carga/instalación se derivan solo cuando las muestras lo permiten. Exportar antes de borrar datos de la aplicación o reinstalarla; el registro permanece local hasta que se borre explícitamente y no se sincroniza.
+
+Pruebas dirigidas de la instrumentación y exportador:
+
+```sh
+pnpm app:test --no-pub test/domains/on_device_ai/data/llm_benchmark_recorder_test.dart test/domains/context_note/data/llm_model_test.dart
+pnpm llm:benchmark:test
+```
+
+Las pruebas de canal/exportación no ejecutan un GGUF ni producen resultados de rendimiento. El logger no convierte el prototipo en clínicamente validado.
 
 ## pgTAP y base de datos
 

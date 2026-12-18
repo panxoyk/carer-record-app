@@ -68,11 +68,11 @@ La evidencia de código de este corte se documenta en `docs/foundation/appendice
 
 ## Operación y alcance
 
-| ID         | Pregunta                                                            | Prioridad | Responsable a confirmar | Momento de resolución |
-| ---------- | ------------------------------------------------------------------- | --------- | ----------------------- | --------------------- |
-| Q-OPS-02   | ¿Qué política de retry, dead-letter y alerta aplica por operación?  | Alta      | Backend/operación       | Diseño de V7          |
-| Q-OPS-03   | ¿Dónde se almacenan resultados de benchmarks y por cuánto tiempo?   | Media     | Investigación           | Antes de SP-01        |
-| Q-SCOPE-02 | ¿Qué evidencia eacta eige la evaluación académica y en qué formato? | Alta      | Sponsor/investigación   | Antes de V8           |
+| ID         | Pregunta                                                            | Prioridad | Responsable a confirmar | Momento de resolución                                                                                                       |
+| ---------- | ------------------------------------------------------------------- | --------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Q-OPS-02   | ¿Qué política de retry, dead-letter y alerta aplica por operación?  | Alta      | Backend/operación       | Diseño de V7                                                                                                                |
+| Q-OPS-03   | ¿Dónde se almacenan resultados de benchmarks y por cuánto tiempo?   | Resuelta  | Investigación           | ADR-025: diario privado Android; export JSONL a `memoria/evidencia/llm-benchmark/`; retención hasta borrado explícito local |
+| Q-SCOPE-02 | ¿Qué evidencia eacta eige la evaluación académica y en qué formato? | Alta      | Sponsor/investigación   | Antes de V8                                                                                                                 |
 
 El harness `integration:local` restaura baseline antes y en `finally` después, usando únicamente el Supabase local desechable; el reset elimina también su historia/auditoría sintética y no se borran filas manualmente. La prueba concurrente de último Administrador en dos sesiones sigue abierta: los tests pgTAP prueban el contrato sin forzar una carrera real. No se presenta la garantía como evidencia concurrente.
 
