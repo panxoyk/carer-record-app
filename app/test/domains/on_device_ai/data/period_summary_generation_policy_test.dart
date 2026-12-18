@@ -36,6 +36,30 @@ void main() {
       );
     });
 
+    test(
+      'uses the expanded 8192-token window with a 1024-token output reserve',
+      () {
+        expect(
+          PeriodSummaryGenerationPolicy.hasContextBudget(
+            promptTokens: 7136,
+            generationTokens: 1024,
+            manifestContextSize: 8192,
+            engineContextSize: 8192,
+          ),
+          isTrue,
+        );
+        expect(
+          PeriodSummaryGenerationPolicy.hasContextBudget(
+            promptTokens: 7137,
+            generationTokens: 1024,
+            manifestContextSize: 8192,
+            engineContextSize: 8192,
+          ),
+          isFalse,
+        );
+      },
+    );
+
     test('accepts only normally stopped, context-fitting text output', () {
       bool accepts({
         bool fits = true,

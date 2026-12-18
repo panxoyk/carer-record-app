@@ -440,6 +440,7 @@ class _GenerateState extends ConsumerState<GeneratePeriodSummaryScreen> {
                       text:
                           controller.saved?.content ??
                           controller.draft?.prepared.content,
+                      reasoning: controller.draft?.reasoning,
                       pending: pending,
                       saving: controller.phase == PeriodSummaryPhase.saving,
                       loading:
@@ -466,11 +467,13 @@ class _GenerateState extends ConsumerState<GeneratePeriodSummaryScreen> {
 class _SynthesisCard extends StatelessWidget {
   const _SynthesisCard({
     required this.text,
+    this.reasoning,
     required this.pending,
     required this.saving,
     required this.loading,
   });
   final String? text;
+  final String? reasoning;
   final bool pending, saving, loading;
   @override
   Widget build(BuildContext context) => Container(
@@ -499,6 +502,27 @@ class _SynthesisCard extends StatelessWidget {
               : (text ?? 'La síntesis aparecerá aquí al generar el resumen.'),
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.5),
         ),
+        if (reasoning != null && reasoning!.trim().isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Razonamiento del modelo',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(ClinicalRadii.card),
+            ),
+            child: SelectableText(
+              reasoning!,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(height: 1.5, fontFamily: 'monospace'),
+            ),
+          ),
+        ],
       ],
     ),
   );

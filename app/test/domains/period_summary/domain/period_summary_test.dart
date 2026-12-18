@@ -5,6 +5,12 @@ import 'package:carer_record_app/domains/period_summary/domain/period_summary.da
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('production synthesis deadline stays at three minutes without benchmark flags', () {
+    // Tests run without CRA_LLM_BENCHMARK* dart-defines, so this guards the
+    // production default against accidental changes.
+    expect(periodSummarySynthesisTimeout, const Duration(minutes: 3));
+  });
+
   final now = DateTime.utc(2026, 11, 8, 12);
   SummaryWindow window({DateTime? from, DateTime? to}) => SummaryWindow.utc(
     from: from ?? DateTime.utc(2026, 11, 8, 10),

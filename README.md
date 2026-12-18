@@ -43,7 +43,7 @@ pnpm app:run
 
 ## Modelos en el dispositivo
 
-El dictado de hitos y la mejora de redacción se ejecutan dentro del teléfono, así que los pesos **no están en el repositorio**. El primer arranque ofrece `sherpa-onnx-whisper-base` (int8, Apache/MIT) y deja seleccionado Qwen3-1.7B-Q4_K_M (~1,11 GB). Hay tres alternativas de redacción con descarga individual: Nanbeige4.3-3B-Q4_K_M (~2,79 GB), Liquid LFM3-1.7B-BF16 completo (~3,47 GB) y Llama-3.2-3B-Instruct-Q4_1 (~2,09 GB; la variante Q4 más grande de ese repositorio). Solo se ejecuta un modelo de redacción a la vez; el modelo activo se conserva entre sesiones.
+El dictado de hitos y la mejora de redacción se ejecutan dentro del teléfono, así que los pesos **no están en el repositorio**. El primer arranque ofrece `sherpa-onnx-whisper-base` (int8, Apache/MIT) y deja seleccionado Qwen3-1.7B-Q4_K_M (~1,11 GB). Hay tres alternativas de redacción con descarga individual: Nanbeige4.3-3B-Q4_K_M (~2,79 GB), Liquid LFM3-1.7B-Q4_K_M (~1,10 GB) y Llama-3.2-3B-Instruct-Q4_K_M (~2,02 GB). Las cuatro opciones usan el mismo formato de cuantización para controlar esa variable; arquitectura y tamaño del modelo siguen siendo distintos (ADR-026). Solo se ejecuta un modelo de redacción a la vez; el modelo activo se conserva entre sesiones.
 
 Lo que sí está versionado son los manifiestos `app/assets/asr_model_manifest.json`, `app/assets/llm_model_manifest.json` y el catálogo `app/assets/llm_model_catalog.json`. Cada opción fija su repositorio/revisión, licencia, runtime, tamaño y SHA-256. La app usa `llamadart` 0.28.0 con llama.cpp 1.1.1 para las arquitecturas declaradas.
 
@@ -55,7 +55,18 @@ Qué hace la app con ellos:
 - En los arranques siguientes solo se comprueba el tamaño de los archivos: hashear 1,3 GB en cada inicio costaría más que la propia descarga.
 - La pantalla se puede saltar. Sin modelos, la bitácora sigue funcionando: solo desaparecen el hito dictado y la ayuda a redactar (ADR-016 y ADR-017).
 
-Necesitas ~1,3 GB libres para el conjunto inicial; las alternativas requieren espacio adicional según sus tamaños. La descarga e inferencia local no envían texto clínico. La publicación confirmada requiere conexión.
+Necesitas ~1,3 GB libres para el conjunto inicial; las alternativas requieren espacio adicional según sus tamaños. Las cuatro variantes quedan configuradas con ventana de contexto de 8192 tokens y máximo de salida de 1024. La carga de memoria y el rendimiento deben medirse en el S24 FE para cada modelo. La descarga e inferencia local no envían texto clínico. La publicación confirmada requiere conexión.
+
+### Medir corridas LLM en el Galaxy S24 FE
+
+Para el piloto, el logger por inferencia se activa solo en Android debug y únicamente en el Galaxy S24 FE. Lista el serial con `adb devices -l`, inicia la app con `--dart-define=CRA_LLM_BENCHMARK=true` y usa una tarea sintética de la aplicación:
+
+```sh
+pnpm app:run -- -d <serial-del-S24-FE> --dart-define=CRA_LLM_BENCHMARK=true
+pnpm llm:benchmark:export -- --device <serial-del-S24-FE>
+```
+
+El exportador agrega inferencias y operaciones de descarga/carga a `memoria/evidencia/llm-benchmark/runs.jsonl`. El diario local conserva configuración y métricas (PSS/RAM, CPU, tokens de salida, TTFT, tokens/s, energía de batería y sensores térmicos/GPU/NPU cuando están disponibles), nunca prompts, respuestas ni IDs clínicos. Energía y aceleradores son métricas de dispositivo, no atribuibles solo al modelo; las lecturas restringidas quedan marcadas no disponibles. Protocolo y límites: [ADR-025](docs/foundation/decisions/adr-025-ventana-de-contexto-y-registro-benchmark-llm.md) y [estrategia de validación](docs/foundation/11-testing-validation.md#instrumentación-de-benchmark-llm-en-android).
 
 ## HAPI FHIR de demostración
 

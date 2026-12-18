@@ -86,7 +86,7 @@ void main() {
       purpose: 'Alternativa de 3B.',
     ),
     LlmModelManifest(
-      id: 'lfm3-1.7b-bf16',
+      id: 'lfm3-1.7b-q4_k_m',
       runtime: 'llamadart',
       runtimeVersion: '0.28.0',
       language: 'es',
@@ -97,12 +97,12 @@ void main() {
       sha256: 'dd',
       bytes: 900,
       parameters: {},
-      displayName: 'Liquid LFM3 1.7B · BF16 completo',
-      quantization: 'BF16',
-      purpose: 'Pesos completos.',
+      displayName: 'Liquid LFM3 1.7B · Q4_K_M',
+      quantization: 'Q4_K_M',
+      purpose: 'Variante Q4_K_M.',
     ),
     LlmModelManifest(
-      id: 'llama-3.2-3b-instruct-q4_1',
+      id: 'llama-3.2-3b-instruct-q4_k_m',
       runtime: 'llamadart',
       runtimeVersion: '0.28.0',
       language: 'en',
@@ -113,9 +113,25 @@ void main() {
       sha256: 'ee',
       bytes: 800,
       parameters: {},
-      displayName: 'Llama 3.2 3B Instruct · Q4_1',
-      quantization: 'Q4_1',
-      purpose: 'Variante Q4 de mayor tamaño.',
+      displayName: 'Llama 3.2 3B Instruct · Q4_K_M',
+      quantization: 'Q4_K_M',
+      purpose: 'Variante Q4_K_M.',
+    ),
+    LlmModelManifest(
+      id: 'qwen3-1.7b-ud-q2_k_xl',
+      runtime: 'llamadart',
+      runtimeVersion: '0.28.0',
+      language: 'es',
+      license: 'Apache-2.0',
+      sourceUrl: 'https://example.test/qwenq2',
+      file: 'qwenq2.gguf',
+      fileName: 'qwenq2.gguf',
+      sha256: 'ff',
+      bytes: 798,
+      parameters: {},
+      displayName: 'Qwen3 1.7B · UD-Q2_K_XL',
+      quantization: 'UD-Q2_K_XL',
+      purpose: 'Variante exploratoria de 2 bits.',
     ),
   ];
 
@@ -191,7 +207,7 @@ void main() {
     return container;
   }
 
-  toastTestWidgets('offers the speech model and all four writing choices', (
+  toastTestWidgets('offers the speech model and all writing choices', (
     tester,
   ) async {
     useTallSurface(tester);
@@ -203,11 +219,12 @@ void main() {
     expect(find.text('Dictado de hitos'), findsOneWidget);
     expect(find.text('Qwen3 1.7B · Q4_K_M'), findsOneWidget);
     expect(find.text('Nanbeige 4.3 3B · Q4_K_M'), findsOneWidget);
-    expect(find.text('Liquid LFM3 1.7B · BF16 completo'), findsOneWidget);
-    expect(find.text('Llama 3.2 3B Instruct · Q4_1'), findsOneWidget);
+    expect(find.text('Liquid LFM3 1.7B · Q4_K_M'), findsOneWidget);
+    expect(find.text('Llama 3.2 3B Instruct · Q4_K_M'), findsOneWidget);
+    expect(find.text('Qwen3 1.7B · UD-Q2_K_XL'), findsOneWidget);
     expect(find.textContaining('MIT'), findsOneWidget);
-    expect(find.textContaining('Apache-2.0'), findsNWidgets(2));
-    expect(find.textContaining('Pendiente'), findsNWidgets(5));
+    expect(find.textContaining('Apache-2.0'), findsNWidgets(3));
+    expect(find.textContaining('Pendiente'), findsNWidgets(6));
   });
 
   toastTestWidgets('startup inventory failure offers retry and skip', (
@@ -474,7 +491,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Dictado y redacción'), findsOneWidget);
-    expect(find.text('Comprobar descarga'), findsNWidgets(5));
+    expect(find.text('Comprobar descarga'), findsNWidgets(6));
     expect(find.text('Comprobar de nuevo'), findsNothing);
 
     await tester.tap(find.text('Limpiar').first);
@@ -915,7 +932,7 @@ void main() {
     await tester.pumpWidget(mount(container, tester));
     await tester.pumpAndSettle();
 
-    expect(find.text('Descargar y usar'), findsNWidgets(3));
+    expect(find.text('Descargar y usar'), findsNWidgets(4));
     await tester.tap(find.text('Descargar y usar').first);
     await tester.pumpAndSettle();
 
@@ -1036,6 +1053,7 @@ String _testTitle(LocalModel model) => switch (model) {
   LocalModel.speech => 'Dictado de hitos',
   LocalModel.qwen => 'Qwen3 1.7B · Q4_K_M',
   LocalModel.nanbeige => 'Nanbeige 4.3 3B · Q4_K_M',
-  LocalModel.lfm3 => 'Liquid LFM3 1.7B · BF16 completo',
-  LocalModel.llama32 => 'Llama 3.2 3B Instruct · Q4_1',
+  LocalModel.lfm3 => 'Liquid LFM3 1.7B · Q4_K_M',
+  LocalModel.llama32 => 'Llama 3.2 3B Instruct · Q4_K_M',
+  LocalModel.qwenQ2 => 'Qwen3 1.7B · UD-Q2_K_XL',
 };

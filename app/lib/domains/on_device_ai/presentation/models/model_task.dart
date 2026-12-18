@@ -1,5 +1,5 @@
 /// A separately managed on-device model.
-enum LocalModel { speech, qwen, nanbeige, lfm3, llama32 }
+enum LocalModel { speech, qwen, nanbeige, lfm3, llama32, qwenQ2 }
 
 extension LocalModelDetails on LocalModel {
   bool get isSpeech => this == LocalModel.speech;
@@ -8,8 +8,9 @@ extension LocalModelDetails on LocalModel {
     LocalModel.speech => null,
     LocalModel.qwen => 'qwen3-1.7b-instruct-q4_k_m',
     LocalModel.nanbeige => 'nanbeige4.3-3b-q4_k_m',
-    LocalModel.lfm3 => 'lfm3-1.7b-bf16',
-    LocalModel.llama32 => 'llama-3.2-3b-instruct-q4_1',
+    LocalModel.lfm3 => 'lfm3-1.7b-q4_k_m',
+    LocalModel.llama32 => 'llama-3.2-3b-instruct-q4_k_m',
+    LocalModel.qwenQ2 => 'qwen3-1.7b-ud-q2_k_xl',
   };
 }
 

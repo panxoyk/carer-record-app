@@ -12,6 +12,8 @@
     "security:check": "node scripts/check-secrets.mjs",
     "app:run": "node scripts/run-app.mjs",
     "app:run:test": "node --test scripts/run-app.test.mjs",
+    "llm:benchmark:export": "node scripts/llm-benchmark.mjs export",
+    "llm:benchmark:test": "node --test scripts/llm-benchmark.test.mjs",
     "env:up": "node scripts/run-env.mjs",
     "env:stop": "node scripts/stop-env.mjs",
     "env:test": "node --test scripts/run-app.test.mjs scripts/run-env.test.mjs scripts/stop-env.test.mjs",

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import 'llm_benchmark_recorder.dart';
 import 'llm_model_manifest.dart';
 
 /// Progress of the model download shown on first run.
@@ -27,7 +28,9 @@ class LlmDownloadProgress {
 /// and it carries model bytes, not clinical content. Generation itself never
 /// touches the network.
 class LlmModelInstaller {
-  const LlmModelInstaller();
+  const LlmModelInstaller({this.benchmarkRecorder});
+
+  final LlmBenchmarkRecorder? benchmarkRecorder;
 
   Future<void> install(
     LlmModelManifest manifest,
@@ -38,26 +41,65 @@ class LlmModelInstaller {
     if (!manifest.isUsable) {
       throw const FormatException('El manifiesto de modelo no es utilizable.');
     }
-    await target.create(recursive: true);
-    final http = client ?? HttpClient();
-    final partial = File(
-      '${target.path}${Platform.pathSeparator}${manifest.fileName}.part',
+    final recorder = benchmarkRecorder ?? AndroidLlmBenchmarkRecorder();
+    final runId = await recorder.beginModelOperation(
+      manifest: manifest,
+      operation: 'download',
     );
+    final http = client ?? HttpClient();
+    final installTimer = Stopwatch()..start();
+    int? downloadDurationMs;
+    int? verificationDurationMs;
+    int? downloadBytes;
+    var outcome = 'error';
     try {
-      await _download(manifest, partial, onProgress, http);
-      final digest = (await sha256.bind(partial.openRead()).first).toString();
-      if (digest != manifest.sha256) {
-        unawaited(partial.delete());
-        throw const FormatException(
-          'El modelo descargado no coincide con el checksum del manifiesto.',
-        );
-      }
-      final finalFile = File(
-        '${target.path}${Platform.pathSeparator}${manifest.fileName}',
+      await target.create(recursive: true);
+      final partial = File(
+        '${target.path}${Platform.pathSeparator}${manifest.fileName}.part',
       );
-      await partial.rename(finalFile.path);
+      final downloadTimer = Stopwatch()..start();
+      try {
+        await _download(manifest, partial, (progress) {
+          if (progress.stage == 'descargando') {
+            downloadBytes = progress.received;
+          }
+          onProgress?.call(progress);
+        }, http);
+      } finally {
+        downloadTimer.stop();
+        downloadDurationMs = downloadTimer.elapsedMilliseconds;
+      }
+      final verificationTimer = Stopwatch()..start();
+      try {
+        final digest = (await sha256.bind(partial.openRead()).first).toString();
+        if (digest != manifest.sha256) {
+          unawaited(partial.delete());
+          throw const FormatException(
+            'El modelo descargado no coincide con el checksum del manifiesto.',
+          );
+        }
+        final finalFile = File(
+          '${target.path}${Platform.pathSeparator}${manifest.fileName}',
+        );
+        await partial.rename(finalFile.path);
+      } finally {
+        verificationTimer.stop();
+        verificationDurationMs = verificationTimer.elapsedMilliseconds;
+      }
+      outcome = 'success';
     } finally {
+      installTimer.stop();
       if (client == null) http.close(force: true);
+      await recorder.finish(
+        runId: runId,
+        metrics: {
+          'outcome': outcome,
+          'download_duration_ms': downloadDurationMs,
+          'verification_duration_ms': verificationDurationMs,
+          'install_duration_ms': installTimer.elapsedMilliseconds,
+          'download_bytes': downloadBytes,
+        },
+      );
     }
   }
 

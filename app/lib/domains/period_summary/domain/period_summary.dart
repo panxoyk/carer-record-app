@@ -7,6 +7,27 @@ import '../../on_device_ai/domain/synthesis_provider.dart';
 
 const periodSummaryPromptVersion = 'period-summary-v4';
 
+/// Benchmark-only build flags that can raise the synthesis deadline for
+/// exploratory runs. Production keeps three minutes; the override applies only
+/// when benchmark recording is also enabled, so it can never leak into a
+/// production build by accident. Reasoning-enabled runs need more wall clock
+/// because the monologue shares the token budget with the answer.
+const bool _benchmarkRecordingEnabled = bool.fromEnvironment(
+  'CRA_LLM_BENCHMARK',
+  defaultValue: false,
+);
+
+const int _benchmarkTimeoutMinutes = int.fromEnvironment(
+  'CRA_LLM_BENCHMARK_TIMEOUT_MINUTES',
+  defaultValue: 0,
+);
+
+/// Synthesis deadline used by the period summary use case.
+const Duration periodSummarySynthesisTimeout =
+    _benchmarkRecordingEnabled && _benchmarkTimeoutMinutes > 0
+    ? Duration(minutes: _benchmarkTimeoutMinutes)
+    : Duration(minutes: 3);
+
 enum SummarySourceKind {
   contextNote,
   condition,
@@ -205,10 +226,18 @@ class SummaryDraft {
     required this.modelVersion,
     required this.promptVersion,
     required this.generatedAt,
+    this.reasoning,
   });
   final String id, modelVersion, promptVersion;
   final PreparedSummary prepared;
   final DateTime generatedAt;
+
+  /// Internal reasoning of a hybrid model, captured only for exploratory runs
+  /// with [llmReasoningEnabled]. It is never persisted with the summary and is
+  /// not clinical content. Null in normal operation.
+  final String? reasoning;
+
+  bool get hasReasoning => reasoning != null && reasoning!.trim().isNotEmpty;
 }
 
 class SummarySaveAttempt {
@@ -345,7 +374,7 @@ class PeriodSummaryGenerator {
           purpose: SynthesisPurpose.periodSummary,
           text: prepared.prompt,
           promptVersion: promptVersion,
-          timeout: const Duration(minutes: 3),
+          timeout: periodSummarySynthesisTimeout,
           maxOutputChars: 20000,
           idempotencyKey: id,
         ),
@@ -380,6 +409,7 @@ class PeriodSummaryGenerator {
       modelVersion: result.modelVersion,
       promptVersion: result.promptVersion,
       generatedAt: clock().toUtc(),
+      reasoning: result.reasoning,
     );
   }
 }

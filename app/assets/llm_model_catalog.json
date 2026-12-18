@@ -14,7 +14,7 @@
     "quantization": "Q4_K_M",
     "architecture": "qwen3",
     "purpose": "Modelo base actual de ayuda de redacción, cuantizado a 4 bits.",
-    "parameters": { "context_size": 2048, "threads": 4, "max_tokens": 512 }
+    "parameters": { "context_size": 8192, "threads": 4, "max_tokens": 1024 }
   },
   {
     "id": "nanbeige4.3-3b-q4_k_m",
@@ -31,40 +31,57 @@
     "quantization": "Q4_K_M",
     "architecture": "nanbeige",
     "purpose": "Alternativa de 3B cuantizada a 4 bits; descarga independiente.",
-    "parameters": { "context_size": 2048, "threads": 4, "max_tokens": 512 }
+    "parameters": { "context_size": 8192, "threads": 4, "max_tokens": 1024 }
   },
   {
-    "id": "lfm3-1.7b-bf16",
+    "id": "lfm3-1.7b-q4_k_m",
     "runtime": "llamadart",
     "runtime_version": "0.28.0",
     "language": "es,multilingual",
     "license": "LFM Open License v1.0",
     "source_url": "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/cd0c74c575b5c416f3011b5b4c298077f26ca8c2",
-    "file": "LFM3-1.7B-BF16.gguf",
-    "file_name": "lfm3-1.7b-bf16.gguf",
-    "sha256": "39158a79f56edb85e0c4252ce6447b8d7883ef82ffedd02f0cda7c84da5e9f68",
-    "bytes": 3466626336,
-    "display_name": "Liquid LFM3 1.7B · BF16 completo",
-    "quantization": "BF16 (sin cuantizar)",
+    "file": "LFM3-1.7B-Q4_K_M.gguf",
+    "file_name": "lfm3-1.7b-q4_k_m.gguf",
+    "sha256": "3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4",
+    "bytes": 1099627808,
+    "display_name": "Liquid LFM3 1.7B · Q4_K_M",
+    "quantization": "Q4_K_M",
     "architecture": "lfm3",
-    "purpose": "Pesos BF16 completos, sin cuantización; descarga independiente de aproximadamente 3,47 GB.",
-    "parameters": { "context_size": 2048, "threads": 4, "max_tokens": 512 }
+    "purpose": "Variante Q4_K_M cuantizada a 4 bits; descarga independiente de aproximadamente 1,10 GB.",
+    "parameters": { "context_size": 8192, "threads": 4, "max_tokens": 1024 }
   },
   {
-    "id": "llama-3.2-3b-instruct-q4_1",
+    "id": "llama-3.2-3b-instruct-q4_k_m",
     "runtime": "llamadart",
     "runtime_version": "0.28.0",
     "language": "en",
     "license": "Llama 3.2 Community License",
     "source_url": "https://huggingface.co/unsloth/Llama-3.2-3B-Instruct-GGUF/resolve/e7d0997e49c9cb00d88b4c1a6a16aa894b0bbc31",
-    "file": "Llama-3.2-3B-Instruct-Q4_1.gguf",
-    "file_name": "llama-3.2-3b-instruct-q4_1.gguf",
-    "sha256": "cbe13240e7f30b7c332e194efeda636c34c8afd424a27e81bda8fc848599807b",
-    "bytes": 2093351360,
-    "display_name": "Llama 3.2 3B Instruct · Q4_1",
-    "quantization": "Q4_1 (archivo Q4 más grande del repositorio)",
+    "file": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+    "file_name": "llama-3.2-3b-instruct-q4_k_m.gguf",
+    "sha256": "6c99cc00ae910f6a532a80022cb4bc1939094527a089c29294b841c0bd87f74d",
+    "bytes": 2019377600,
+    "display_name": "Llama 3.2 3B Instruct · Q4_K_M",
+    "quantization": "Q4_K_M",
     "architecture": "llama",
-    "purpose": "La variante Q4 de mayor tamaño publicada por Unsloth; descarga independiente.",
-    "parameters": { "context_size": 2048, "threads": 4, "max_tokens": 512 }
+    "purpose": "Variante Q4_K_M cuantizada a 4 bits; descarga independiente.",
+    "parameters": { "context_size": 8192, "threads": 4, "max_tokens": 1024 }
+  },
+  {
+    "id": "qwen3-1.7b-ud-q2_k_xl",
+    "runtime": "llamadart",
+    "runtime_version": "0.28.0",
+    "language": "es",
+    "license": "Apache-2.0",
+    "source_url": "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/d7f544eead698dbd1f15126ef60b45a1e1933222",
+    "file": "Qwen3-1.7B-UD-Q2_K_XL.gguf",
+    "file_name": "qwen3-1.7b-ud-q2_k_xl.gguf",
+    "sha256": "4a76542930ebab924832e9fe5d1970122564c026411162ee48a4d503b1a16f5f",
+    "bytes": 797866560,
+    "display_name": "Qwen3 1.7B · UD-Q2_K_XL",
+    "quantization": "UD-Q2_K_XL",
+    "architecture": "qwen3",
+    "purpose": "Variante exploratoria de 2 bits (Q2) de mayor calidad; no forma parte de la matriz Q4_K_M congelada.",
+    "parameters": { "context_size": 8192, "threads": 4, "max_tokens": 1024 }
   }
 ]

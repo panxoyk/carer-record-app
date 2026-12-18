@@ -5,10 +5,35 @@ import 'dart:io';
 import 'package:llamadart/llamadart.dart' as llama;
 
 import '../domain/synthesis_provider.dart';
+import 'llm_benchmark_recorder.dart';
 import 'llm_model_installer.dart';
 import 'llm_model_manifest.dart';
 import 'period_summary_generation_policy.dart';
 import 'synthesis_prompts.dart';
+
+/// Opt-in build flag that asks hybrid reasoning models to emit their internal
+/// monologue so it can be observed on screen during exploratory benchmarks.
+///
+/// It is disabled by default: production keeps `enableThinking` off because a
+/// reasoning model can spend the whole token budget on the monologue and return
+/// an empty answer (see [_synthesize]). The captured reasoning is a technical
+/// observation; it is never persisted with the note nor treated as clinical
+/// content.
+const bool llmReasoningEnabled = bool.fromEnvironment(
+  'CRA_LLM_REASONING',
+  defaultValue: false,
+);
+
+/// Opt-in build flag that turns on the runtime's debug logging (template
+/// result and parsed completion sizes) to diagnose why captured reasoning
+/// arrives empty during exploratory benchmarks.
+///
+/// The logs contain prompt text, so this flag is only for diagnostic builds
+/// with synthetic data; production never enables it.
+const bool llmDebugLoggingEnabled = bool.fromEnvironment(
+  'CRA_LLM_DEBUG_LOGGING',
+  defaultValue: false,
+);
 
 /// Local text assistance backed by a GGUF model through `llamadart`.
 ///
@@ -23,10 +48,12 @@ class LlamaGgufSynthesisProvider implements SynthesisProvider {
     required this.manifest,
     required this.modelDirectory,
     this.verifyDigestOnLoad = true,
-  });
+    LlmBenchmarkRecorder? benchmarkRecorder,
+  }) : benchmarkRecorder = benchmarkRecorder ?? AndroidLlmBenchmarkRecorder();
 
   final LlmModelManifest manifest;
   final Directory modelDirectory;
+  final LlmBenchmarkRecorder benchmarkRecorder;
 
   /// Whether the runtime re-hashes the weights before loading them.
   ///
@@ -54,8 +81,22 @@ class LlamaGgufSynthesisProvider implements SynthesisProvider {
     if (_engine != null) return true;
     if (_loading || !manifest.isUsable) return false;
     _loading = true;
+    String? runId;
+    final loadTimer = Stopwatch();
+    var outcome = 'error';
     try {
       if (!File(filePath).existsSync()) return false;
+      runId = await benchmarkRecorder.beginModelOperation(
+        manifest: manifest,
+        operation: 'load',
+      );
+      if (llmDebugLoggingEnabled) {
+        // Diagnostic builds only: the runtime logs the rendered prompt and
+        // parsed completion sizes, which is how the empty-reasoning pilot
+        // finding gets traced. Production keeps logging off.
+        await llama.LlamaLogging.configure(level: llama.LlamaLogLevel.debug);
+      }
+      loadTimer.start();
       final engine = llama.LlamaEngine(llama.LlamaBackend());
       await engine
           .setModel(
@@ -72,13 +113,25 @@ class LlamaGgufSynthesisProvider implements SynthesisProvider {
                 : llama.ModelLoadOptions.defaults,
           )
           .timeout(timeout);
+      loadTimer.stop();
       _engine = engine;
+      outcome = 'success';
       return true;
     } catch (_) {
+      if (loadTimer.isRunning) loadTimer.stop();
       _engine = null;
       return false;
     } finally {
       _loading = false;
+      if (runId != null) {
+        await benchmarkRecorder.finish(
+          runId: runId,
+          metrics: {
+            'outcome': outcome,
+            'load_duration_ms': loadTimer.elapsedMilliseconds,
+          },
+        );
+      }
     }
   }
 
@@ -107,21 +160,68 @@ class LlamaGgufSynthesisProvider implements SynthesisProvider {
     SynthesisRequest request, {
     bool Function()? isCancelled,
   }) async {
+    final runId = await benchmarkRecorder.begin(
+      manifest: manifest,
+      purpose: request.purpose,
+      promptVersion: request.promptVersion,
+      inputCharacters: request.text.runes.length,
+    );
+    final stopwatch = Stopwatch()..start();
     var deadlineExpired = false;
+    var outcome = 'error';
+    String? errorCode;
+    int? promptTokens;
+    int? outputCharacters;
+    var generationMetrics = <String, Object?>{};
     try {
-      return await _synthesize(
-        request,
-        isCancelled: isCancelled,
-        isDeadlineExpired: () => deadlineExpired,
-      ).timeout(
-        request.timeout,
-        onTimeout: () {
-          deadlineExpired = true;
-          throw TimeoutException('Synthesis deadline expired');
+      final result =
+          await _synthesize(
+            request,
+            isCancelled: isCancelled,
+            isDeadlineExpired: () => deadlineExpired,
+            onPromptTokens: (value) => promptTokens = value,
+            onGenerationMetrics: (value) {
+              final runtimePromptTokens = value['prompt_tokens'];
+              if (runtimePromptTokens is int) {
+                promptTokens = runtimePromptTokens;
+              }
+              generationMetrics = {
+                for (final entry in value.entries)
+                  if (entry.key != 'prompt_tokens') entry.key: entry.value,
+              };
+            },
+          ).timeout(
+            request.timeout,
+            onTimeout: () {
+              deadlineExpired = true;
+              throw TimeoutException('Synthesis deadline expired');
+            },
+          );
+      outcome = 'success';
+      outputCharacters = result.text.runes.length;
+      return result;
+    } on TimeoutException {
+      errorCode = SynthesisErrorCode.timeout;
+      throw const SynthesisException(SynthesisErrorCode.timeout);
+    } on SynthesisException catch (error) {
+      errorCode = error.code;
+      rethrow;
+    } catch (_) {
+      errorCode = SynthesisErrorCode.internal;
+      rethrow;
+    } finally {
+      stopwatch.stop();
+      await benchmarkRecorder.finish(
+        runId: runId,
+        metrics: {
+          'outcome': outcome,
+          'error_code': errorCode,
+          'duration_ms': stopwatch.elapsedMilliseconds,
+          'prompt_tokens': promptTokens,
+          'output_characters': outputCharacters,
+          ...generationMetrics,
         },
       );
-    } on TimeoutException {
-      throw const SynthesisException(SynthesisErrorCode.timeout);
     }
   }
 
@@ -129,6 +229,8 @@ class LlamaGgufSynthesisProvider implements SynthesisProvider {
     SynthesisRequest request, {
     bool Function()? isCancelled,
     required bool Function() isDeadlineExpired,
+    required void Function(int?) onPromptTokens,
+    required void Function(Map<String, Object?>) onGenerationMetrics,
   }) async {
     final engine = _engine;
     if (engine == null) {
@@ -160,16 +262,18 @@ class LlamaGgufSynthesisProvider implements SynthesisProvider {
         ];
         final rendered = await engine.chatTemplate(
           messages,
-          enableThinking: false,
+          enableThinking: llmReasoningEnabled,
           responseFormat: _responseFormat(request.purpose),
           includeTokenCount: true,
         );
         checkInterrupted();
         if (rendered.tokenCount == null) {
+          onPromptTokens(null);
           throw const SynthesisException(
             SynthesisErrorCode.measurementUnavailable,
           );
         }
+        onPromptTokens(rendered.tokenCount);
         final engineContextSize = await engine.getContextSize();
         checkInterrupted();
         if (!PeriodSummaryGenerationPolicy.hasContextBudget(
@@ -184,18 +288,39 @@ class LlamaGgufSynthesisProvider implements SynthesisProvider {
       if (request.purpose == SynthesisPurpose.periodSummary) {
         checkInterrupted();
       }
-      final completion = await session.send(
-        _userPrompt(request),
-        params: llama.GenerationParams(
-          maxTokens: manifest.maxTokens,
-          temp: 0.2,
+      final generationTimer = Stopwatch()..start();
+      double? clientTtftMs;
+      final completion = await session
+          .create(
+            [llama.LlamaTextContent(_userPrompt(request))],
+            params: llama.GenerationParams(
+              maxTokens: manifest.maxTokens,
+              temp: 0.2,
+            ),
+            // Qwen3 is a hybrid reasoning model: with thinking enabled it
+            // spends the whole token budget on an internal monologue and can
+            // return an empty answer. These use cases want the rewritten text
+            // itself, so reasoning is disabled by default. The opt-in build flag
+            // [llmReasoningEnabled] turns it on only for exploratory runs that
+            // want to observe the monologue; the captured text stays in
+            // [SynthesisResult.reasoning] and is never persisted as a note.
+            enableThinking: llmReasoningEnabled,
+            responseFormat: _responseFormat(request.purpose),
+          )
+          .map((chunk) {
+            if (clientTtftMs == null && chunk.text.isNotEmpty) {
+              clientTtftMs = generationTimer.elapsedMicroseconds / 1000.0;
+            }
+            return chunk;
+          })
+          .collect();
+      generationTimer.stop();
+      onGenerationMetrics(
+        llmGenerationMetrics(
+          usage: completion.usage,
+          clientDurationMs: generationTimer.elapsedMicroseconds / 1000.0,
+          clientTtftMs: clientTtftMs,
         ),
-        // Qwen3 is a hybrid reasoning model: with thinking enabled it
-        // spends the whole token budget on an internal monologue and can
-        // return an empty answer. These use cases want the rewritten text
-        // itself, so reasoning is disabled.
-        enableThinking: false,
-        responseFormat: _responseFormat(request.purpose),
       );
       checkInterrupted();
       if (request.purpose == SynthesisPurpose.periodSummary &&
@@ -213,12 +338,16 @@ class LlamaGgufSynthesisProvider implements SynthesisProvider {
         throw const SynthesisException(SynthesisErrorCode.tooLong);
       }
       final parsed = _parse(text, request.purpose);
+      final reasoning = completion.thinking.trim();
       return SynthesisResult(
         text: parsed.text,
         modelVersion: manifest.id,
         promptVersion: request.promptVersion,
         entities: parsed.entities,
         structured: parsed.structured,
+        reasoning: llmReasoningEnabled && reasoning.isNotEmpty
+            ? reasoning
+            : null,
       );
     } on TimeoutException {
       throw const SynthesisException(SynthesisErrorCode.timeout);
@@ -312,4 +441,41 @@ class _ParsedOutput {
   final String text;
   final List<DetectedEntity> entities;
   final bool structured;
+}
+
+Map<String, Object?> llmGenerationMetrics({
+  required llama.LlamaGenerationUsage? usage,
+  required double clientDurationMs,
+  required double? clientTtftMs,
+}) {
+  final runtimeDurationMs = usage?.duration == null
+      ? null
+      : usage!.duration!.inMicroseconds / 1000.0;
+  final runtimeTtftMs = usage?.timeToFirstToken == null
+      ? null
+      : usage!.timeToFirstToken!.inMicroseconds / 1000.0;
+  final generationDurationMs =
+      runtimeDurationMs != null && runtimeDurationMs > 0
+      ? runtimeDurationMs
+      : clientDurationMs;
+  final ttftMs = runtimeTtftMs ?? clientTtftMs;
+  final outputTokens = usage?.completionTokens;
+  return {
+    'prompt_tokens': usage?.promptTokens,
+    'output_tokens': outputTokens,
+    'ttft_ms': ttftMs,
+    'ttft_source': runtimeTtftMs != null
+        ? 'runtime'
+        : clientTtftMs != null
+        ? 'client_observed'
+        : 'unavailable',
+    'generation_duration_ms': generationDurationMs,
+    'generation_duration_source':
+        runtimeDurationMs != null && runtimeDurationMs > 0
+        ? 'runtime'
+        : 'client_observed',
+    'tokens_per_second': outputTokens == null || generationDurationMs <= 0
+        ? null
+        : outputTokens / (generationDurationMs / 1000.0),
+  };
 }

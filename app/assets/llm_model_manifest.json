@@ -10,9 +10,9 @@
   "sha256": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
   "bytes": 1107409472,
   "parameters": {
-    "context_size": 2048,
+    "context_size": 8192,
     "threads": 4,
-    "max_tokens": 512
+    "max_tokens": 1024
   },
   "notes": "Pesos fuera del repositorio: se descargan en el primer arranque con progreso y se verifican por checksum antes de usarse. Si el checksum declarado no coincide, el instalador borra el archivo y deja el hito publicable sin asistencia."
 }

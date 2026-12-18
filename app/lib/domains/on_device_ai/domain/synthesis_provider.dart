@@ -135,6 +135,7 @@ class SynthesisResult {
     this.entities = const <DetectedEntity>[],
     this.structured = false,
     this.elapsed = Duration.zero,
+    this.reasoning,
   });
 
   /// Draft suggestion. The author always reviews it; it is never published
@@ -151,7 +152,15 @@ class SynthesisResult {
   /// Technical measurement only; it is not persisted with the note.
   final Duration elapsed;
 
+  /// Internal reasoning of hybrid models, when the runtime produced one and the
+  /// caller asked for it. It is a technical observation for debugging and
+  /// benchmarking; it is never persisted with the note nor shown as clinical
+  /// content. Null when reasoning was disabled or unavailable.
+  final String? reasoning;
+
   bool get hasEntities => entities.isNotEmpty;
+
+  bool get hasReasoning => reasoning != null && reasoning!.trim().isNotEmpty;
 }
 
 /// Local text assistance. Implementations never perform network calls.

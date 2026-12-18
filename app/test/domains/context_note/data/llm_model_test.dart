@@ -3,13 +3,55 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:carer_record_app/domains/on_device_ai/data/llama_gguf_synthesis_provider.dart';
+import 'package:carer_record_app/domains/on_device_ai/data/llm_benchmark_recorder.dart';
 import 'package:carer_record_app/domains/on_device_ai/data/llm_model_installer.dart';
 import 'package:carer_record_app/domains/on_device_ai/data/llm_model_manifest.dart';
 import 'package:carer_record_app/domains/on_device_ai/domain/synthesis_provider.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:llamadart/llamadart.dart' as llama;
 
 void main() {
+  group('LLM generation benchmark metrics', () {
+    test('uses runtime token count, TTFT and duration when available', () {
+      final metrics = llmGenerationMetrics(
+        usage: const llama.LlamaGenerationUsage(
+          promptTokens: 100,
+          completionTokens: 12,
+          timeToFirstToken: Duration(milliseconds: 250),
+          duration: Duration(milliseconds: 1000),
+        ),
+        clientDurationMs: 1200,
+        clientTtftMs: 300,
+      );
+
+      expect(metrics['prompt_tokens'], 100);
+      expect(metrics['output_tokens'], 12);
+      expect(metrics['ttft_ms'], 250.0);
+      expect(metrics['ttft_source'], 'runtime');
+      expect(metrics['generation_duration_ms'], 1000.0);
+      expect(metrics['generation_duration_source'], 'runtime');
+      expect(metrics['tokens_per_second'], 12.0);
+    });
+
+    test(
+      'labels client timing fallback and leaves an unknown token count null',
+      () {
+        final metrics = llmGenerationMetrics(
+          usage: null,
+          clientDurationMs: 2000,
+          clientTtftMs: 500,
+        );
+
+        expect(metrics['output_tokens'], isNull);
+        expect(metrics['ttft_ms'], 500.0);
+        expect(metrics['ttft_source'], 'client_observed');
+        expect(metrics['generation_duration_source'], 'client_observed');
+        expect(metrics['tokens_per_second'], isNull);
+      },
+    );
+  });
+
   group('LlmModelManifest', () {
     test('parses the shipped manifest contract', () {
       final manifest = LlmModelManifest.parse(_manifestJson());
@@ -18,9 +60,9 @@ void main() {
       expect(manifest.license, contains('Apache-2.0'));
       expect(manifest.sha256, hasLength(64));
       expect(manifest.isUsable, isTrue);
-      expect(manifest.contextSize, 2048);
+      expect(manifest.contextSize, 8192);
       expect(manifest.threads, 4);
-      expect(manifest.maxTokens, 512);
+      expect(manifest.maxTokens, 1024);
       expect(
         manifest.downloadUri.toString(),
         'https://example.test/Qwen3-1.7B-Q4_K_M.gguf',
@@ -148,6 +190,30 @@ void main() {
       expect(installed.existsSync(), isTrue);
       expect(await installerInstalled(manifest, target), isTrue);
     });
+
+    test(
+      'records download and verification durations without model content',
+      () async {
+        final payload = utf8.encode('pesos sinteticos medidos');
+        final manifest = _withDigest(
+          LlmModelManifest.parse(_manifestJson()),
+          sha256.convert(payload).toString(),
+        );
+        final recorder = _RecordingBenchmarkRecorder();
+
+        await LlmModelInstaller(benchmarkRecorder: recorder)
+            .install(manifest, target, client: _FakeHttpClient(payload));
+
+        expect(recorder.startedOperation, 'download');
+        expect(recorder.completedMetrics?['outcome'], 'success');
+        expect(recorder.completedMetrics?['download_duration_ms'], isA<int>());
+        expect(
+          recorder.completedMetrics?['verification_duration_ms'],
+          isA<int>(),
+        );
+        expect(recorder.completedMetrics?['download_bytes'], payload.length);
+      },
+    );
   });
 
   group('LlamaGgufSynthesisProvider', () {
@@ -175,12 +241,14 @@ void main() {
         addTearDown(() async {
           if (directory.existsSync()) directory.deleteSync(recursive: true);
         });
+        final recorder = _RecordingBenchmarkRecorder();
         final provider = LlamaGgufSynthesisProvider(
           manifest: LlmModelManifest.parse(_manifestJson()),
           modelDirectory: directory,
+          benchmarkRecorder: recorder,
         );
-        expect(
-          () => provider.synthesize(
+        await expectLater(
+          provider.synthesize(
             SynthesisRequest(
               purpose: SynthesisPurpose.improveNoteText,
               text: 'texto de la autora',
@@ -196,6 +264,12 @@ void main() {
               SynthesisErrorCode.unavailable,
             ),
           ),
+        );
+        expect(recorder.completedRunId, 'synthetic-run');
+        expect(recorder.completedMetrics?['outcome'], 'error');
+        expect(
+          recorder.completedMetrics?['error_code'],
+          SynthesisErrorCode.unavailable,
         );
         await provider.dispose();
       },
@@ -244,11 +318,43 @@ String _manifestJson() => jsonEncode(<String, Object?>{
   'sha256': 'b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897',
   'bytes': 1107409472,
   'parameters': <String, Object?>{
-    'context_size': 2048,
+    'context_size': 8192,
     'threads': 4,
-    'max_tokens': 512,
+    'max_tokens': 1024,
   },
 });
+
+class _RecordingBenchmarkRecorder implements LlmBenchmarkRecorder {
+  String? completedRunId;
+  Map<String, Object?>? completedMetrics;
+  String? startedOperation;
+
+  @override
+  Future<String?> begin({
+    required LlmModelManifest manifest,
+    required SynthesisPurpose purpose,
+    required String promptVersion,
+    required int inputCharacters,
+  }) async => 'synthetic-run';
+
+  @override
+  Future<String?> beginModelOperation({
+    required LlmModelManifest manifest,
+    required String operation,
+  }) async {
+    startedOperation = operation;
+    return 'synthetic-run';
+  }
+
+  @override
+  Future<void> finish({
+    required String? runId,
+    required Map<String, Object?> metrics,
+  }) async {
+    completedRunId = runId;
+    completedMetrics = metrics;
+  }
+}
 
 /// Minimal `HttpClient` that replays a fixed payload, so integrity handling can
 /// be exercised without a network.
